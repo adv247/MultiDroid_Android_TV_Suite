@@ -1,8 +1,6 @@
 package com.multidroid.ui.screens
 
 import android.graphics.BitmapFactory
-import java.io.File
-import java.io.FileOutputStream
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,10 +61,10 @@ import com.multidroid.core.ApkInstaller
 import com.multidroid.core.DeviceInfoRow
 import com.multidroid.core.ProcessEntry
 import com.multidroid.core.ShellActionRunner
-import com.multidroid.core.AdbTcpClient
 import com.multidroid.core.SystemOps
 import com.multidroid.core.WifiApkServer
 import com.multidroid.theme.MdColors
+import com.multidroid.ui.components.AdbTcpInstallDialog
 import com.multidroid.ui.components.ConsoleDialog
 import com.multidroid.ui.components.MdSectionCard
 import com.multidroid.ui.components.TagChip
@@ -96,12 +93,6 @@ fun SystemScreen(onResult: (String) -> Unit) {
     val clipboard = LocalClipboardManager.current
     var showLogcat by remember { mutableStateOf(false) }
     var showAdbDialog by remember { mutableStateOf(false) }
-    var adbHost by remember { mutableStateOf("") }
-    var adbPort by remember { mutableStateOf("5555") }
-    var adbApkUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var adbApkName by remember { mutableStateOf("") }
-    var adbLog by remember { mutableStateOf("") }
-    var adbBusy by remember { mutableStateOf(false) }
 
     fun loadInfo() {
         if (infoLoading) return
@@ -158,55 +149,6 @@ fun SystemScreen(onResult: (String) -> Unit) {
                     onFailure = { onResult(it.message ?: "Không mở được chia sẻ Wi-Fi") }
                 )
             }
-        }
-    }
-
-    val adbApkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            adbApkUri = uri
-            adbApkName = uri.lastPathSegment?.substringAfterLast('/') ?: "app.apk"
-        }
-    }
-
-    fun appendAdbLog(line: String) {
-        scope.launch { adbLog = (adbLog + line + "\n").takeLast(4000) }
-    }
-
-    fun startAdbInstall() {
-        val uri = adbApkUri ?: return
-        val safeName = adbApkName.ifBlank { "app.apk" }.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        scope.launch {
-            adbBusy = true
-            adbLog = ""
-            val cached = File(context.cacheDir, "adbpush-$safeName")
-            val copied = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(cached).use { output -> input.copyTo(output) }
-                } ?: throw IllegalStateException("Không đọc được tệp APK đã chọn.")
-            }
-            if (copied.isFailure) {
-                adbBusy = false
-                onResult(copied.exceptionOrNull()?.message ?: "Lỗi đọc tệp APK")
-                return@launch
-            }
-            val port = adbPort.trim().toIntOrNull() ?: 5555
-            AdbTcpClient.installApk(
-                context = context,
-                host = adbHost.trim(),
-                port = port,
-                apk = cached,
-                onLog = { appendAdbLog(it) }
-            ).fold(
-                onSuccess = {
-                    appendAdbLog(it)
-                    onResult(it)
-                },
-                onFailure = {
-                    appendAdbLog(it.message ?: "Cài thất bại")
-                    onResult(it.message ?: "Cài thất bại")
-                }
-            )
-            adbBusy = false
         }
     }
 
@@ -509,63 +451,10 @@ fun SystemScreen(onResult: (String) -> Unit) {
     }
 
     if (showAdbDialog) {
-        Dialog(onDismissRequest = { if (!adbBusy) showAdbDialog = false }) {
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-                Column(
-                    modifier = Modifier
-                        .padding(18.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Cài APK sang máy khác",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Máy đích phải bật ADB qua TCP bằng lệnh adb tcpip 5555, sau đó bấm Cho phép gỡ lỗi USB khi hộp thoại hiện ra. Không dùng được cho cổng Wireless debugging Android 11+ vì cổng đó cần TLS.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = adbHost,
-                        onValueChange = { adbHost = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("IP máy đích") }
-                    )
-                    OutlinedTextField(
-                        value = adbPort,
-                        onValueChange = { value -> adbPort = value.filter { it.isDigit() }.take(5) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("Cổng") }
-                    )
-                    OutlinedButton(
-                        onClick = { adbApkPicker.launch(arrayOf("application/vnd.android.package-archive")) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (adbApkName.isBlank()) "Chọn APK để cài" else adbApkName) }
-                    if (adbLog.isNotBlank()) {
-                        Text(
-                            text = adbLog,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { startAdbInstall() },
-                            enabled = !adbBusy && adbApkUri != null && adbHost.isNotBlank(),
-                            modifier = Modifier.weight(1f)
-                        ) { Text(if (adbBusy) "Đang cài..." else "Kết nối & cài") }
-                        OutlinedButton(
-                            onClick = { if (!adbBusy) showAdbDialog = false },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Đóng") }
-                    }
-                }
-            }
-        }
+        AdbTcpInstallDialog(
+            onDismiss = { showAdbDialog = false },
+            onResult = onResult
+        )
     }
 
     val session = shareSession

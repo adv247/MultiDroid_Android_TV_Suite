@@ -11,7 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
@@ -19,6 +22,7 @@ import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
@@ -26,6 +30,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -52,6 +57,7 @@ import com.multidroid.data.InstalledApp
 import com.multidroid.data.InstalledAppRepository
 import com.multidroid.theme.MultiDroidTheme
 import com.multidroid.theme.MultiDroidThemeOption
+import com.multidroid.ui.components.AdbTcpInstallDialog
 import com.multidroid.ui.components.AppDetailDialog
 import com.multidroid.ui.components.GradientHeader
 import com.multidroid.ui.components.HeaderStat
@@ -114,6 +120,7 @@ private fun MultiDroidApp(
     var sort by remember { mutableStateOf(AppSort.NAME) }
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedApp by remember { mutableStateOf<InstalledApp?>(null) }
+    var showAdbQuick by remember { mutableStateOf(false) }
 
     val reload: () -> Unit = {
         scope.launch {
@@ -206,6 +213,22 @@ private fun MultiDroidApp(
                     onAbout = { tab = MainTab.ABOUT },
                     modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)
                 )
+                if (!BuildConfig.ENABLE_PRO_FEATURES) {
+                    OutlinedButton(
+                        onClick = { showAdbQuick = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, bottom = 6.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.PhoneAndroid,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Cài APK qua ADB TCP")
+                    }
+                }
             } else {
                 Text(
                     text = when (tab) {
@@ -258,6 +281,13 @@ private fun MultiDroidApp(
                 }
             }
         }
+    }
+
+    if (showAdbQuick) {
+        AdbTcpInstallDialog(
+            onDismiss = { showAdbQuick = false },
+            onResult = { notify(it) }
+        )
     }
 
     val app = selectedApp

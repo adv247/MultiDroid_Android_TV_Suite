@@ -25,7 +25,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.multidroid.core.CantaPresetImporter
 import com.multidroid.core.RiskTier
 import com.multidroid.core.SafeDebloatEngine
+import com.multidroid.core.UadEntry
+import com.multidroid.core.UadListRepository
 import com.multidroid.data.InstalledApp
 import com.multidroid.theme.MdColors
 import com.multidroid.ui.components.TagChip
@@ -57,15 +61,30 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
     var removed by remember { mutableStateOf(SafeDebloatEngine.removedApps(context)) }
     var pending by remember { mutableStateOf<InstalledApp?>(null) }
     var importedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var source by remember { mutableStateOf(DebloatSource.DEVICE) }
+    var uad by remember { mutableStateOf<Map<String, UadEntry>>(emptyMap()) }
+
+    LaunchedEffect(Unit) {
+        uad = UadListRepository.load(context)
+    }
 
     val removedNames = removed.map { it.packageName }.toSet()
-    val visible = remember(apps, query, importedPackages) {
+    val visible = remember(apps, query, importedPackages, source, uad, removedNames) {
+        val priority = mapOf("Recommended" to 0, "Advanced" to 1, "Expert" to 2, "Unsafe" to 3)
         apps.filter { app ->
             val matchQuery = query.isBlank() ||
                 app.label.contains(query, ignoreCase = true) ||
                 app.packageName.contains(query, ignoreCase = true)
             val matchImport = importedPackages.isEmpty() || app.packageName in importedPackages
-            matchQuery && matchImport && (app.isSystem || app.packageName in removedNames)
+            val baseMatch = matchQuery && matchImport && (app.isSystem || app.packageName in removedNames)
+            if (source == DebloatSource.UAD) {
+                baseMatch && uad.containsKey(app.packageName)
+            } else {
+                baseMatch
+            }
+        }.sortedBy { app ->
+            val entry = uad[app.packageName]
+            if (source == DebloatSource.UAD && entry != null) priority[entry.removal] ?: 4 else 0
         }.take(300)
     }
 
@@ -86,7 +105,8 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
                 Text(
                     text = "Kiểu Canta: chỉ gỡ cho người dùng hiện tại bằng pm uninstall --user, " +
                         "bản gốc vẫn nằm trong phân vùng hệ thống nên khôi phục được bất cứ lúc nào. " +
-                        "Gói lõi bị chặn tự động.",
+                        "Gói lõi bị chặn tự động. Chuyển sang Chuẩn UAD để xem đánh giá của " +
+                        "Universal Debloat List cho ứng dụng đang cài trên máy.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -104,6 +124,16 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
                         TextButton(onClick = { importedPackages = emptySet() }) { Text("Bỏ lọc") }
                     }
                 }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DebloatSource.entries.forEach { option ->
+                FilterChip(
+                    selected = source == option,
+                    onClick = { source = option },
+                    label = { Text(option.label) }
+                )
             }
         }
 
@@ -165,7 +195,23 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
             items(visible, key = { it.packageName }) { app ->
-                val risk = SafeDebloatEngine.riskFor(app.packageName)
+                val uadEntry = if (source == DebloatSource.UAD) uad[app.packageName] else null
+                val risk = if (uadEntry != null) {
+                    UadListRepository.riskOf(uadEntry.removal)
+                } else {
+                    SafeDebloatEngine.riskFor(app.packageName)
+                }
+                val riskLabel = if (uadEntry != null) {
+                    UadListRepository.removalLabel(uadEntry.removal)
+                } else {
+                    riskLabelFor(risk)
+                }
+                val riskNote = if (uadEntry != null) {
+                    val description = uadEntry.description.ifBlank { "Universal Debloat List không có mô tả" }
+                    "$description • UAD ${uadEntry.removal} • ${uadEntry.list}"
+                } else {
+                    SafeDebloatEngine.riskNote(app.packageName)
+                }
                 val blockedPackage = SafeDebloatEngine.isBlocked(app.packageName)
                 val isRemoved = app.packageName in removedNames
                 Surface(
@@ -199,12 +245,14 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            TagChip(text = riskLabelFor(risk), color = riskColorFor(risk))
+                            TagChip(text = riskLabel, color = riskColorFor(risk))
                         }
                         Text(
-                            text = SafeDebloatEngine.riskNote(app.packageName),
+                            text = riskNote,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(
@@ -277,6 +325,11 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
             }
         )
     }
+}
+
+private enum class DebloatSource(val label: String) {
+    DEVICE("Thiết bị"),
+    UAD("Chuẩn UAD")
 }
 
 private fun riskColorFor(risk: RiskTier) = when (risk) {

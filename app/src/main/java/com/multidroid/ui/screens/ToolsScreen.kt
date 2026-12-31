@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.multidroid.adb.AutoWifiAdbShizukuEngine
 import com.multidroid.adb.ShizukuSelfTestEngine
 import com.multidroid.core.PrivateDnsPreset
+import com.multidroid.core.ShizukuConnection
 import com.multidroid.core.PrivateDnsProxyEngine
 import com.multidroid.core.ShellActionRunner
 import com.multidroid.core.SystemOptimizeEngine
@@ -64,6 +66,7 @@ import com.multidroid.core.VirtualTvRemoteEngine
 import com.multidroid.theme.MdColors
 import com.multidroid.ui.components.MdSectionCard
 import kotlinx.coroutines.launch
+import rikka.shizuku.Shizuku
 
 @Composable
 fun ToolsScreen(onResult: (String) -> Unit) {
@@ -71,7 +74,26 @@ fun ToolsScreen(onResult: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
 
-    var shizukuReport by remember { mutableStateOf(ShizukuSelfTestEngine.runSelfTest(context).summary) }
+    var shizukuReport by remember { mutableStateOf(ShizukuConnection.diagnose(context)) }
+
+    DisposableEffect(Unit) {
+        val onReceived = Shizuku.OnBinderReceivedListener {
+            shizukuReport = ShizukuConnection.diagnose(context)
+        }
+        val onDead = Shizuku.OnBinderDeadListener {
+            shizukuReport = ShizukuConnection.diagnose(context)
+        }
+        runCatching {
+            Shizuku.addBinderReceivedListener(onReceived)
+            Shizuku.addBinderDeadListener(onDead)
+        }
+        onDispose {
+            runCatching {
+                Shizuku.removeBinderReceivedListener(onReceived)
+                Shizuku.removeBinderDeadListener(onDead)
+            }
+        }
+    }
     val backendHint = remember { ShellActionRunner.statusLabel() }
 
     fun copy(text: String, message: String) {
@@ -140,9 +162,9 @@ fun ToolsScreen(onResult: (String) -> Unit) {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {
-                        val report = ShizukuSelfTestEngine.runSelfTest(context)
-                        shizukuReport = report.summary
-                        onResult(report.summary)
+                        val report = ShizukuConnection.diagnose(context)
+                        shizukuReport = report
+                        onResult(ShizukuConnection.statusShort())
                     }) {
                         Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -161,6 +183,27 @@ fun ToolsScreen(onResult: (String) -> Unit) {
                         Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Mở Shizuku")
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        val result = ShizukuConnection.requestPermission()
+                        shizukuReport = ShizukuConnection.diagnose(context)
+                        onResult(
+                            result.fold(
+                                { "Đã gửi yêu cầu cấp quyền, hãy chọn Cho phép" },
+                                { it.message ?: "Không cấp được quyền" }
+                            )
+                        )
+                    }) {
+                        Text("Cấp quyền Shizuku")
+                    }
+                    OutlinedButton(onClick = {
+                        copy(ShizukuConnection.START_COMMAND, "Đã sao chép lệnh khởi động Shizuku")
+                    }) {
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Lệnh khởi động")
                     }
                 }
             }

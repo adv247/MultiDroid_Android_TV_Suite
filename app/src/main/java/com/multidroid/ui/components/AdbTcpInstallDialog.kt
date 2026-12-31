@@ -1,0 +1,161 @@
+package com.multidroid.ui.components
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.multidroid.core.AdbTcpClient
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * Hop thoai cai APK sang may khac qua ADB TCP: nhap IP, cong, chon APK, xem nhat ky
+ * tung buoc. Dung chung cho man hinh chinh va tab He thong.
+ */
+@Composable
+fun AdbTcpInstallDialog(
+    onDismiss: () -> Unit,
+    onResult: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var host by remember { mutableStateOf("") }
+    var port by remember { mutableStateOf("5555") }
+    var apkUri by remember { mutableStateOf<Uri?>(null) }
+    var apkName by remember { mutableStateOf("") }
+    var log by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            apkUri = uri
+            apkName = uri.lastPathSegment?.substringAfterLast('/') ?: "app.apk"
+        }
+    }
+
+    fun append(line: String) {
+        scope.launch { log = (log + line + "\n").takeLast(4000) }
+    }
+
+    fun startInstall() {
+        val uri = apkUri ?: return
+        val safeName = apkName.ifBlank { "app.apk" }.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        scope.launch {
+            busy = true
+            log = ""
+            val cached = File(context.cacheDir, "adbpush-$safeName")
+            val copied = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(cached).use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("Không đọc được tệp APK đã chọn.")
+            }
+            if (copied.isFailure) {
+                busy = false
+                onResult(copied.exceptionOrNull()?.message ?: "Lỗi đọc tệp APK")
+                return@launch
+            }
+            AdbTcpClient.installApk(
+                context = context,
+                host = host.trim(),
+                port = port.trim().toIntOrNull() ?: 5555,
+                apk = cached,
+                onLog = { append(it) }
+            ).fold(
+                onSuccess = {
+                    append(it)
+                    onResult(it)
+                },
+                onFailure = {
+                    append(it.message ?: "Cài thất bại")
+                    onResult(it.message ?: "Cài thất bại")
+                }
+            )
+            busy = false
+        }
+    }
+
+    Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(
+                modifier = Modifier
+                    .padding(18.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Cài APK sang máy khác",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Máy đích bật ADB qua TCP bằng lệnh adb tcpip 5555, sau đó bấm Cho phép gỡ lỗi USB " +
+                        "khi hộp thoại hiện ra. Cổng Wireless debugging Android 11+ dùng TLS nên không dùng được đường RSA này.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("IP máy đích") }
+                )
+                OutlinedTextField(
+                    value = port,
+                    onValueChange = { value -> port = value.filter { it.isDigit() }.take(5) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Cổng") }
+                )
+                OutlinedButton(
+                    onClick = { picker.launch(arrayOf("application/vnd.android.package-archive")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (apkName.isBlank()) "Chọn APK để cài" else apkName) }
+                if (log.isNotBlank()) {
+                    Text(
+                        text = log,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { startInstall() },
+                        enabled = !busy && apkUri != null && host.isNotBlank(),
+                        modifier = Modifier.weight(1f)
+                    ) { Text(if (busy) "Đang cài..." else "Kết nối & cài") }
+                    OutlinedButton(
+                        onClick = { if (!busy) onDismiss() },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Đóng") }
+                }
+            }
+        }
+    }
+}

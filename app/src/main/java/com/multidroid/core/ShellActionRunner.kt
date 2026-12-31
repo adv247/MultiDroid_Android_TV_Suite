@@ -8,18 +8,21 @@ import java.lang.reflect.Method
 
 /**
  * Thuc thi lenh shell qua Shizuku (quyen shell/root khong can root that).
- * Neu Shizuku chua san sang, tra ve Result.failure voi huong dan tieng Viet
- * thay vi crash, va UI se goi y sao chep lenh de chay bang ADB.
  *
- * Luu y: tu Shizuku 13, `Shizuku.newProcess` khong con public. Ta goi qua
- * reflection va bat moi loi de app khong bao gio crash vi thieu quyen.
+ * Thu tu tao tien trinh:
+ * 1. `rikka.shizuku.Shell.newProcess` neu ban Shizuku moi co lop nay.
+ * 2. `Shizuku.newProcess` an qua reflection cho ban cu.
+ *
+ * Moi loi duoc doi thanh thong bao tieng Viet co huong dan, dac biet la loi
+ * "khong co ket noi dich vu Shizuku" (binder chua duoc nhan).
  */
 object ShellActionRunner {
 
     const val NO_PERMISSION_HINT =
-        "Chưa có quyền Shizuku. Vào tab Công cụ để kích hoạt Shizuku, hoặc sao chép lệnh và chạy bằng ADB."
+        "Không có kết nối dịch vụ Shizuku. Mở app Shizuku để bật dịch vụ (hoặc chạy lệnh start.sh qua ADB), " +
+            "sau đó cấp quyền cho MultiDroid."
 
-    private val newProcessMethod: Method? by lazy {
+    private val legacyNewProcess: Method? by lazy {
         runCatching {
             Shizuku::class.java
                 .getDeclaredMethod(
@@ -32,20 +35,33 @@ object ShellActionRunner {
         }.getOrNull()
     }
 
+    private val shellNewProcess: Method? by lazy {
+        runCatching {
+            Class.forName("rikka.shizuku.Shell")
+                .getMethod(
+                    "newProcess",
+                    Array<String>::class.java,
+                    Array<String>::class.java,
+                    String::class.java
+                )
+        }.getOrNull()
+    }
+
     fun isShizukuReady(): Boolean = runCatching {
         Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)
 
     fun statusLabel(): String = when {
-        !runCatching { Shizuku.pingBinder() }.getOrDefault(false) -> "Shizuku chưa chạy"
+        !runCatching { Shizuku.pingBinder() }.getOrDefault(false) ->
+            "Shizuku chưa chạy - mở Shizuku để có kết nối dịch vụ"
         !runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false) ->
-            "Shizuku chưa được cấp quyền"
+            "Shizuku chưa được cấp quyền - bấm Cấp quyền"
         else -> "Sẵn sàng (Shizuku)"
     }
 
     suspend fun execute(command: String): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            if (!isShizukuReady()) throw IllegalStateException(NO_PERMISSION_HINT)
+            if (!isShizukuReady()) throw IllegalStateException(currentHint())
             val process = createProcess(command)
             val stdout = process.inputStream.bufferedReader().use { it.readText() }.trim()
             val stderr = process.errorStream.bufferedReader().use { it.readText() }.trim()
@@ -72,15 +88,30 @@ object ShellActionRunner {
         return Result.success(output.toString().trim().ifBlank { "OK" })
     }
 
+    /** Goi y dung voi tung trang thai: chua co binder khac voi chua cap quyen. */
+    private fun currentHint(): String {
+        val binder = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+        return if (!binder) ShizukuConnection.NO_BINDER_HINT else NO_PERMISSION_HINT
+    }
+
     private fun createProcess(command: String): Process {
-        val method = newProcessMethod
-            ?: throw IllegalStateException(
-                "Bản Shizuku này không hỗ trợ chạy lệnh trực tiếp. Hãy cập nhật Shizuku, hoặc sao chép lệnh và chạy bằng ADB."
-            )
-        val process = runCatching {
-            method.invoke(null, arrayOf("sh", "-c", command), null, null)
-        }.getOrElse { throw IllegalStateException("Không khởi chạy được shell qua Shizuku: ${it.message}") }
-        return process as? Process
-            ?: throw IllegalStateException("Shizuku không trả về tiến trình shell hợp lệ.")
+        val args = arrayOf("sh", "-c", command)
+
+        shellNewProcess?.let { method ->
+            val process = runCatching { method.invoke(null, args, null, null) as? Process }.getOrNull()
+            if (process != null) return process
+        }
+
+        legacyNewProcess?.let { method ->
+            val process = runCatching { method.invoke(null, args, null, null) as? Process }.getOrNull()
+            if (process != null) return process
+        }
+
+        val binder = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+        throw IllegalStateException(
+            if (!binder) ShizukuConnection.NO_BINDER_HINT
+            else "Shizuku đã kết nối nhưng không tạo được tiến trình shell. " +
+                "Hãy cập nhật Shizuku, hoặc sao chép lệnh và chạy qua ADB."
+        )
     }
 }
