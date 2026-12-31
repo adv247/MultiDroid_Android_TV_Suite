@@ -12,8 +12,8 @@ android {
         applicationId = "com.multidroid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 280
-        versionName = "2.8.0"
+        versionCode = 290
+        versionName = "2.9.0"
         buildConfigField("String", "AUTHOR_TAG", "\"MultiDroid\"")
         buildConfigField("String", "AUTHOR_URL", "\"https://github.com/adv247/MultiDroid_Android_TV_Suite\"")
     }

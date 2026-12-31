@@ -80,7 +80,16 @@ object AdbTcpClient {
                 pushFile(input, output, apk, remotePath, chunkSize, onLog)
                 onLog("Đã đẩy tệp. Đang cài đặt ...")
 
-                val installOutput = shell(input, output, "pm install -r $remotePath")
+                val targetUser = shell(input, output, "am get-current-user").trim().toIntOrNull() ?: 0
+                onLog("Cài cho người dùng hiện tại của máy đích: $targetUser")
+                var installOutput = shell(input, output, "pm install -r --user $targetUser $remotePath")
+                if (!installOutput.contains("Success", ignoreCase = true) &&
+                    (installOutput.contains("Unknown option", ignoreCase = true) ||
+                        installOutput.contains("--user", ignoreCase = true))
+                ) {
+                    onLog("Máy đích không nhận tham số --user, thử lại kiểu cài mặc định.")
+                    installOutput = shell(input, output, "pm install -r $remotePath")
+                }
                 shell(input, output, "rm -f $remotePath")
                 if (!installOutput.contains("Success", ignoreCase = true)) {
                     throw IllegalStateException(

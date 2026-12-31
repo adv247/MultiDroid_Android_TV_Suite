@@ -48,13 +48,13 @@ object SafeDebloatEngine {
         "wifi", "nfc", "keyboard", "inputmethod", "setupwizard", "gms"
     )
 
-    fun uninstallCommand(packageName: String, userId: Int = 0): String =
+    fun uninstallCommand(packageName: String, userId: Int = UserScope.currentUserId()): String =
         "pm uninstall --user $userId $packageName"
 
-    fun restoreCommand(packageName: String, userId: Int = 0): String =
+    fun restoreCommand(packageName: String, userId: Int = UserScope.currentUserId()): String =
         "cmd package install-existing --user $userId $packageName"
 
-    fun disableCommand(packageName: String, userId: Int = 0): String =
+    fun disableCommand(packageName: String, userId: Int = UserScope.currentUserId()): String =
         "pm disable-user --user $userId $packageName"
 
     fun isBlocked(packageName: String): Boolean = packageName in criticalPackages
@@ -75,7 +75,7 @@ object SafeDebloatEngine {
         else -> "Chưa phân loại, gỡ xong nên kiểm tra lại máy"
     }
 
-    suspend fun remove(packageName: String, userId: Int = 0): Result<String> {
+    suspend fun remove(packageName: String, userId: Int = UserScope.currentUserId()): Result<String> {
         if (isBlocked(packageName)) {
             return Result.failure(
                 IllegalStateException("$packageName là gói lõi, đã chặn để tránh hỏng máy.")
@@ -84,7 +84,7 @@ object SafeDebloatEngine {
         return ShellActionRunner.execute(uninstallCommand(packageName, userId))
     }
 
-    suspend fun restore(packageName: String, userId: Int = 0): Result<String> =
+    suspend fun restore(packageName: String, userId: Int = UserScope.currentUserId()): Result<String> =
         ShellActionRunner.execute(restoreCommand(packageName, userId))
 
     // ----------------------------- luu tru -----------------------------

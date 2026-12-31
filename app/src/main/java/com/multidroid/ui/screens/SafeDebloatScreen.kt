@@ -1,5 +1,6 @@
 package com.multidroid.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -62,6 +64,7 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
     var pending by remember { mutableStateOf<InstalledApp?>(null) }
     var importedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
     var source by remember { mutableStateOf(DebloatSource.DEVICE) }
+    var removalFilter by remember { mutableStateOf("All") }
     var uad by remember { mutableStateOf<Map<String, UadEntry>>(emptyMap()) }
 
     LaunchedEffect(Unit) {
@@ -69,7 +72,7 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
     }
 
     val removedNames = removed.map { it.packageName }.toSet()
-    val visible = remember(apps, query, importedPackages, source, uad, removedNames) {
+    val visible = remember(apps, query, importedPackages, source, uad, removedNames, removalFilter) {
         val priority = mapOf("Recommended" to 0, "Advanced" to 1, "Expert" to 2, "Unsafe" to 3)
         apps.filter { app ->
             val matchQuery = query.isBlank() ||
@@ -78,7 +81,9 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
             val matchImport = importedPackages.isEmpty() || app.packageName in importedPackages
             val baseMatch = matchQuery && matchImport && (app.isSystem || app.packageName in removedNames)
             if (source == DebloatSource.UAD) {
-                baseMatch && uad.containsKey(app.packageName)
+                val entry = uad[app.packageName]
+                baseMatch && entry != null &&
+                    (removalFilter == "All" || entry.removal == removalFilter)
             } else {
                 baseMatch
             }
@@ -134,6 +139,21 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
                     onClick = { source = option },
                     label = { Text(option.label) }
                 )
+            }
+        }
+
+        if (source == DebloatSource.UAD) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                uadRiskFilters.forEach { (key, label) ->
+                    FilterChip(
+                        selected = removalFilter == key,
+                        onClick = { removalFilter = key },
+                        label = { Text(label) }
+                    )
+                }
             }
         }
 
@@ -326,6 +346,14 @@ fun SafeDebloatScreen(apps: List<InstalledApp>, onResult: (String) -> Unit) {
         )
     }
 }
+
+private val uadRiskFilters = listOf(
+    "All" to "Tất cả",
+    "Recommended" to "Nên gỡ",
+    "Advanced" to "Cần kinh nghiệm",
+    "Expert" to "Chuyên gia",
+    "Unsafe" to "Không an toàn"
+)
 
 private enum class DebloatSource(val label: String) {
     DEVICE("Thiết bị"),

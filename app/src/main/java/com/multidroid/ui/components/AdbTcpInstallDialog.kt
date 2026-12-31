@@ -24,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -44,6 +46,7 @@ fun AdbTcpInstallDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
 
     var host by remember { mutableStateOf("") }
     var port by remember { mutableStateOf("5555") }
@@ -61,6 +64,23 @@ fun AdbTcpInstallDialog(
 
     fun append(line: String) {
         scope.launch { log = (log + line + "\n").takeLast(4000) }
+    }
+
+    fun buildReport(): String = buildString {
+        appendLine("=== MultiDroid - nhật ký cài APK qua ADB TCP ===")
+        appendLine("Thời gian: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+            .format(java.util.Date()))
+        appendLine(
+            "Máy chạy app: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} " +
+                "(Android ${android.os.Build.VERSION.RELEASE}, API ${android.os.Build.VERSION.SDK_INT})"
+        )
+        appendLine("Phiên bản app: ${com.multidroid.BuildConfig.VERSION_NAME}")
+        appendLine("Bản: ${com.multidroid.BuildConfig.EDITION_NAME}")
+        appendLine("Máy đích: ${host.trim().ifBlank { "(chưa nhập)" }}:${port.trim()}")
+        appendLine("APK: ${apkName.ifBlank { "(chưa chọn)" }}")
+        appendLine("Đang chạy: $busy")
+        appendLine("---- nhật ký ----")
+        append(log.ifBlank { "(chưa có bước nào)" })
     }
 
     fun startInstall() {
@@ -91,9 +111,18 @@ fun AdbTcpInstallDialog(
                     append(it)
                     onResult(it)
                 },
-                onFailure = {
-                    append(it.message ?: "Cài thất bại")
-                    onResult(it.message ?: "Cài thất bại")
+                onFailure = { error ->
+                    val detail = buildString {
+                        append(error.message ?: "Cài thất bại")
+                        var cause = error.cause
+                        while (cause != null) {
+                            append(" <- ")
+                            append(cause.message ?: cause.javaClass.simpleName)
+                            cause = cause.cause
+                        }
+                    }
+                    append(detail)
+                    onResult(error.message ?: "Cài thất bại")
                 }
             )
             busy = false
@@ -143,6 +172,13 @@ fun AdbTcpInstallDialog(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(buildReport()))
+                            onResult("Đã sao chép nhật ký chẩn đoán")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Sao chép nhật ký chẩn đoán") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(

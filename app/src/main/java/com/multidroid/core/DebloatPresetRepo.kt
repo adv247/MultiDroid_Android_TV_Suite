@@ -23,10 +23,10 @@ object DebloatPresetRepo {
         AppDebloatEntry("com.android.retaildemo", "Retail Demo Mode", RiskTier.SAFE, "tv", "Che do trung bay cua hang")
     )
 
-    fun buildSafeDisableCommand(packageName: String, userId: Int = 0): String =
+    fun buildSafeDisableCommand(packageName: String, userId: Int = UserScope.currentUserId()): String =
         "pm disable-user --user $userId $packageName"
 
-    fun buildSafeEnableCommand(packageName: String, userId: Int = 0): String =
+    fun buildSafeEnableCommand(packageName: String, userId: Int = UserScope.currentUserId()): String =
         "pm enable --user $userId $packageName"
 
     fun buildBackgroundFirewallCommand(packageName: String, block: Boolean): String =

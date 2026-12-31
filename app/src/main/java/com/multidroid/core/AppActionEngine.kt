@@ -16,7 +16,7 @@ enum class AppAction(val label: String, val destructive: Boolean = false) {
 
 object AppActionEngine {
 
-    fun command(packageName: String, action: AppAction, userId: Int = 0): String = when (action) {
+    fun command(packageName: String, action: AppAction, userId: Int = UserScope.currentUserId()): String = when (action) {
         AppAction.DISABLE -> "pm disable-user --user $userId $packageName"
         AppAction.ENABLE -> "pm enable --user $userId $packageName"
         AppAction.FORCE_STOP -> "am force-stop $packageName"
