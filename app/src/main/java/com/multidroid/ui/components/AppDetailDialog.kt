@@ -14,6 +14,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Star
@@ -79,6 +82,9 @@ fun AppDetailDialog(
         add(AppActionSpec(AppAction.CLEAR_CACHE, Icons.Rounded.CleaningServices, MdColors.success))
         add(AppActionSpec(AppAction.BACKUP_APK, Icons.Rounded.SaveAlt, MdColors.info))
         add(AppActionSpec(AppAction.CLEAR_DATA, Icons.Rounded.Storage, MdColors.danger))
+        add(AppActionSpec(AppAction.LAUNCH, Icons.Rounded.PlayArrow, MdColors.success))
+        add(AppActionSpec(AppAction.SUSPEND, Icons.Rounded.Pause, MdColors.warning))
+        add(AppActionSpec(AppAction.RESTRICT_BACKGROUND, Icons.Rounded.WifiOff, MdColors.info))
         add(AppActionSpec(AppAction.UNINSTALL, Icons.Rounded.Delete, MdColors.danger))
     }
 

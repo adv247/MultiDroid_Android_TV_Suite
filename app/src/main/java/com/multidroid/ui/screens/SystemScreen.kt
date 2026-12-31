@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,7 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -58,6 +61,7 @@ import com.multidroid.core.DeviceInfoRow
 import com.multidroid.core.ProcessEntry
 import com.multidroid.core.ShellActionRunner
 import com.multidroid.core.SystemOps
+import com.multidroid.core.WifiApkServer
 import com.multidroid.theme.MdColors
 import com.multidroid.ui.components.ConsoleDialog
 import com.multidroid.ui.components.MdSectionCard
@@ -83,6 +87,8 @@ fun SystemScreen(onResult: (String) -> Unit) {
 
     var screenshot by remember { mutableStateOf<ImageBitmap?>(null) }
     var showConsole by remember { mutableStateOf(false) }
+    var shareSession by remember { mutableStateOf<WifiApkServer.Session?>(null) }
+    val clipboard = LocalClipboardManager.current
     var showLogcat by remember { mutableStateOf(false) }
 
     fun loadInfo() {
@@ -126,6 +132,18 @@ fun SystemScreen(onResult: (String) -> Unit) {
                 ApkInstaller.install(context, uri).fold(
                     onSuccess = { onResult(it) },
                     onFailure = { onResult(it.message ?: "Cài đặt thất bại") }
+                )
+            }
+        }
+    }
+
+    val apkSharePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val name = uri.lastPathSegment?.substringAfterLast('/') ?: "multidroid.apk"
+                WifiApkServer.start(context, uri, name).fold(
+                    onSuccess = { shareSession = it },
+                    onFailure = { onResult(it.message ?: "Không mở được chia sẻ Wi-Fi") }
                 )
             }
         }
@@ -378,6 +396,19 @@ fun SystemScreen(onResult: (String) -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Text("Chọn APK để cài")
             }
+            OutlinedButton(
+                onClick = { apkSharePicker.launch(arrayOf("application/vnd.android.package-archive")) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.WifiTethering, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Chia sẻ APK qua Wi-Fi")
+            }
+            Text(
+                text = "Máy khác trong cùng mạng mở địa chỉ hiện ra để tải và cài, không cần cáp hay ADB.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Spacer(Modifier.height(4.dp))
@@ -406,5 +437,54 @@ fun SystemScreen(onResult: (String) -> Unit) {
             onDismiss = { showLogcat = false },
             onResult = onResult
         )
+    }
+
+    val session = shareSession
+    if (session != null) {
+        Dialog(onDismissRequest = {
+            WifiApkServer.stop()
+            shareSession = null
+        }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Chia sẻ qua Wi-Fi",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Trên máy khác trong cùng mạng, mở địa chỉ sau rồi tải và cài:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = session.url,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MdColors.info
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                clipboard.setText(AnnotatedString(session.url))
+                                onResult("Đã sao chép địa chỉ chia sẻ")
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Sao chép") }
+                        OutlinedButton(
+                            onClick = {
+                                WifiApkServer.stop()
+                                shareSession = null
+                                onResult("Đã dừng chia sẻ")
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Dừng") }
+                    }
+                }
+            }
+        }
     }
 }

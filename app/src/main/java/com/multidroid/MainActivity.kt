@@ -146,10 +146,32 @@ private fun MultiDroidApp(
     }
 
     val headerStats = listOf(
-        HeaderStat(Icons.Rounded.Apps, apps.size.toString(), "ứng dụng"),
-        HeaderStat(Icons.Rounded.Warning, apps.count { !it.enabled }.toString(), "đã tắt"),
-        HeaderStat(Icons.Rounded.Star, favorites.size.toString(), "yêu thích"),
-        HeaderStat(Icons.Rounded.BatteryFull, if (batteryPercent >= 0) "$batteryPercent%" else "-", "pin")
+        HeaderStat(
+            icon = Icons.Rounded.Apps,
+            value = apps.size.toString(),
+            label = "ứng dụng",
+            selected = filter == AppFilter.ALL,
+            onClick = { filter = AppFilter.ALL }
+        ),
+        HeaderStat(
+            icon = Icons.Rounded.Warning,
+            value = apps.count { !it.enabled }.toString(),
+            label = "đã tắt",
+            selected = filter == AppFilter.DISABLED,
+            onClick = { filter = AppFilter.DISABLED }
+        ),
+        HeaderStat(
+            icon = Icons.Rounded.Star,
+            value = favorites.size.toString(),
+            label = "yêu thích",
+            selected = filter == AppFilter.FAVORITES,
+            onClick = { filter = AppFilter.FAVORITES }
+        ),
+        HeaderStat(
+            icon = Icons.Rounded.BatteryFull,
+            value = if (batteryPercent >= 0) "$batteryPercent%" else "-",
+            label = "pin"
+        )
     )
 
     Scaffold(

@@ -43,7 +43,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-data class HeaderStat(val icon: ImageVector, val value: String, val label: String)
+data class HeaderStat(
+    val icon: ImageVector,
+    val value: String,
+    val label: String,
+    val selected: Boolean = false,
+    val onClick: (() -> Unit)? = null
+)
 
 /** Header gradient giong ADB AppControl: ten thiet bi, badge ADB, trang thai va chi so nhanh. */
 @Composable
@@ -114,32 +120,14 @@ fun GradientHeader(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                stats.forEach { stat ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color.Black.copy(alpha = 0.18f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(stat.icon, contentDescription = null, tint = onGradient, modifier = Modifier.size(15.dp))
-                            Text(
-                                text = stat.value,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = onGradient
-                            )
-                            Text(
-                                text = stat.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = onGradient.copy(alpha = 0.8f)
-                            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                stats.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { stat ->
+                            HeaderStatPill(stat = stat, onGradient = onGradient, modifier = Modifier.weight(1f))
+                        }
+                        if (pair.size == 1) {
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -159,6 +147,46 @@ private fun HeaderBadge(text: String) {
             color = MaterialTheme.colorScheme.onPrimary,
             maxLines = 1
         )
+    }
+}
+
+/** O chi so nhanh tren header, bam duoc de loc danh sach. */
+@Composable
+private fun HeaderStatPill(
+    stat: HeaderStat,
+    onGradient: Color,
+    modifier: Modifier = Modifier
+) {
+    val action = stat.onClick
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .then(if (action != null) Modifier.clickable { action() } else Modifier),
+        shape = shape,
+        color = if (stat.selected) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.18f)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(stat.icon, contentDescription = null, tint = onGradient, modifier = Modifier.size(15.dp))
+            Text(
+                text = stat.value,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = onGradient,
+                maxLines = 1
+            )
+            Text(
+                text = stat.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = onGradient.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

@@ -8,7 +8,8 @@ import androidx.compose.ui.graphics.Color
 enum class MultiDroidThemeOption(val label: String, val shortLabel: String) {
     OBSIDIAN_MICA("Option 1: Obsidian Mica", "Obsidian"),
     CARBON_STUDIO("Option 2: Carbon Studio", "Carbon"),
-    STITCH_AURORA("Option 3: Stitch Aurora", "Aurora")
+    STITCH_AURORA("Option 3: Stitch Aurora", "Aurora"),
+    AMOLED("AMOLED đen tuyệt đối", "AMOLED")
 }
 
 /** Mau ngu nghia dung chung cho toan bo UI (khong phu thuoc theme). */
@@ -69,10 +70,27 @@ private val StitchAuroraScheme = darkColorScheme(
     error = Color(0xFFF87171)
 )
 
+private val AmoledScheme = darkColorScheme(
+    primary = Color(0xFF38BDF8),
+    onPrimary = Color(0xFF00131F),
+    secondary = Color(0xFF22D3EE),
+    onSecondary = Color(0xFF00131F),
+    tertiary = Color(0xFFA78BFA),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF8FAFC),
+    surface = Color(0xFF0A0A0A),
+    onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF141414),
+    onSurfaceVariant = Color(0xFF9BA3AF),
+    outline = Color(0xFF2A2A2A),
+    error = Color(0xFFF87171)
+)
+
 fun MultiDroidThemeOption.colorScheme() = when (this) {
     MultiDroidThemeOption.OBSIDIAN_MICA -> ObsidianScheme
     MultiDroidThemeOption.CARBON_STUDIO -> CarbonScheme
     MultiDroidThemeOption.STITCH_AURORA -> StitchAuroraScheme
+    MultiDroidThemeOption.AMOLED -> AmoledScheme
 }
 
 @Composable

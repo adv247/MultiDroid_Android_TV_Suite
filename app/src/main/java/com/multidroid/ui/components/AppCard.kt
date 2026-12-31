@@ -2,6 +2,7 @@ package com.multidroid.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +70,12 @@ fun AppIcon(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(size / 3.2f))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                shape = RoundedCornerShape(size / 3.2f)
+            ),
         contentAlignment = Alignment.Center
     ) {
         val icon = bitmap
