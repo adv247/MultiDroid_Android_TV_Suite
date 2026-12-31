@@ -250,7 +250,8 @@ private fun MultiDroidApp(
             onAction = { action ->
                 selectedApp = null
                 runAction(app, action)
-            }
+            },
+            onMessage = { notify(it) }
         )
     }
 }

@@ -60,9 +60,11 @@ fun AppDetailDialog(
     onToggleFavorite: () -> Unit,
     onDismiss: () -> Unit,
     onCopyCommand: (String) -> Unit,
-    onAction: (AppAction) -> Unit
+    onAction: (AppAction) -> Unit,
+    onMessage: (String) -> Unit
 ) {
     var pendingAction by remember { mutableStateOf<AppAction?>(null) }
+    var showPermissions by remember { mutableStateOf(false) }
     val backendLabel = remember { ShellActionRunner.statusLabel() }
 
     val specs = buildList {
@@ -178,6 +180,8 @@ fun AppDetailDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    TextButton(onClick = { showPermissions = true }) { Text("Quyền app") }
+                    Spacer(Modifier.width(4.dp))
                     TextButton(
                         onClick = {
                             onCopyCommand(
@@ -194,6 +198,15 @@ fun AppDetailDialog(
                 Spacer(Modifier.height(2.dp))
             }
         }
+    }
+
+    if (showPermissions) {
+        PermissionDialog(
+            packageName = app.packageName,
+            label = app.label,
+            onDismiss = { showPermissions = false },
+            onResult = onMessage
+        )
     }
 
     val confirming = pendingAction
