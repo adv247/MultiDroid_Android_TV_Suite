@@ -71,7 +71,7 @@ fun PermissionDialog(
                     .sorted()
                     .map { permission ->
                         permission to (
-                            context.checkPermission(permission, packageName) ==
+                            context.packageManager.checkPermission(permission, packageName) ==
                                 PackageManager.PERMISSION_GRANTED
                             )
                     }

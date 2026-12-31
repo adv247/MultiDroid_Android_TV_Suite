@@ -1,18 +1,16 @@
-# MultiDroid Android & TV Suite v2.4
+# MultiDroid Android & TV Suite v2.5
 
-Bộ công cụ Kotlin / Jetpack Compose quản lý điện thoại, máy tính bảng, Android TV và Google TV box qua ADB + Shizuku.
+Bộ công cụ Kotlin / Jetpack Compose quản lý điện thoại, máy tính bảng, Android TV và Google TV box qua ADB + Shizuku, không cần root.
 
-## Giao diện (v2.4)
+## Có gì trong v2.5
 
-Thiết kế lại theo mô hình app quản lý ứng dụng, toàn bộ icon dùng vector của Material:
+1. **Đổi package**: `com.multidroid.mobile`, `com.multidroid.tv`, `com.multidroid.pro` (bỏ tiền tố cũ). Đây là app mới với hệ thống, cài song song được bản cũ.
+2. **Tab Hệ thống**: thông tin thiết bị (model, Android, bản vá, RAM, lưu trữ), đổi độ phân giải và DPI bằng `wm size` / `wm density`, chụp màn hình, xem logcat có lọc, bảng lệnh ADB, danh sách tiến trình kèm nút dừng, cài APK từ bộ nhớ máy.
+3. **Chọn nhiều ứng dụng**: bật biểu tượng chọn ở danh sách app rồi vô hiệu hoá, kích hoạt, dừng chạy hoặc gỡ hàng loạt, có xác nhận trước khi gỡ.
+4. **Quản lý quyền**: trong hộp thoại chi tiết app, xem quyền đã cấp và cấp / thu hồi bằng `pm grant` - `pm revoke`.
+5. **Giao diện**: 5 tab (Ứng dụng, Tinh giản, Hệ thống, Công cụ, Thông tin), toàn bộ icon vector Material, header gradient, thẻ bo tròn, nhãn trạng thái theo màu.
 
-1. **Ứng dụng** — header gradient hiển thị thiết bị, trạng thái backend, số ứng dụng / đã tắt / yêu thích / pin. Bên dưới là ô tìm kiếm, bộ lọc (tất cả / người dùng / hệ thống / đã tắt / yêu thích), sắp xếp, danh sách app có icon thật, nhãn trạng thái, gắn sao yêu thích.
-2. **Chi tiết app** — chạm vào một app để mở hộp thoại với đủ hành động: vô hiệu hoá / kích hoạt, dừng chạy, xoá cache, sao lưu APK, xoá dữ liệu, gỡ cài đặt (2 thao tác phá huỷ có bước xác nhận), kèm xem trước và sao chép lệnh.
-3. **Tinh giản** — danh sách gói debloat theo Mobile / TV / tất cả, phân mức rủi ro, tắt an toàn hoặc khoá chạy nền bằng một chạm.
-4. **Công cụ** — Wi-Fi ADB tự động, Shizuku (kiểm tra / mở app), Private DNS (AdGuard, Cloudflare, Google), điều khiển TV từ xa bằng D-Pad, dọn cache sâu và bật 120Hz.
-5. **Thông tin** — tác giả, thông tin build, chọn theme (Obsidian / Carbon / Aurora), liên kết Shizuku và libadb-android.
-
-Mọi thao tác shell chạy qua Shizuku. Khi Shizuku chưa sẵn sàng, app hiển thị hướng dẫn và cho phép sao chép lệnh để chạy bằng ADB thay vì crash.
+Mọi thao tác shell chạy qua Shizuku. Khi Shizuku chưa sẵn sàng, app hiển thị hướng dẫn và cho sao chép lệnh để chạy bằng ADB thay vì crash.
 
 ## Build 3 phiên bản APK (Mobile, TV, Pro)
 
