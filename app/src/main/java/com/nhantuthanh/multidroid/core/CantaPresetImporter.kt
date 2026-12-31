@@ -8,7 +8,7 @@ import org.json.JSONObject
  * + Batch Force Stop & Clear Cache command generator.
  */
 object CantaPresetImporter {
-    private val pkgRegex = Regex("\b(?:com|org|net|io|miui|android)\.[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+\b")
+    private val pkgRegex = Regex("\\b(?:com|org|net|io|miui|android)\\.[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)+\\b")
 
     fun parsePackagesFromClipboard(rawText: String): List<String> {
         val result = LinkedHashSet<String>()

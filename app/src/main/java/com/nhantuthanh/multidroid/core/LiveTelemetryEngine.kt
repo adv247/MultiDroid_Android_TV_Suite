@@ -15,9 +15,9 @@ data class LiveTelemetrySnapshot(
  */
 object LiveTelemetryEngine {
     fun parseBatteryAndThermal(dumpsysBattery: String, thermalRaw: String, memInfo: String, displayInfo: String): LiveTelemetrySnapshot {
-        val lvl = Regex("level:\s*(\d+)").find(dumpsysBattery)?.groupValues?.get(1)?.toIntOrNull() ?: -1
-        val bTemp = (Regex("temperature:\s*(\d+)").find(dumpsysBattery)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0) / 10.0
-        val volt = Regex("voltage:\s*(\d+)").find(dumpsysBattery)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val lvl = Regex("level:\\s*(\\d+)").find(dumpsysBattery)?.groupValues?.get(1)?.toIntOrNull() ?: -1
+        val bTemp = (Regex("temperature:\\s*(\\d+)").find(dumpsysBattery)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0) / 10.0
+        val volt = Regex("voltage:\\s*(\\d+)").find(dumpsysBattery)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val cTemp = thermalRaw.trim().toDoubleOrNull()?.let { v ->
             when {
                 v > 1000.0 -> v / 1000.0
@@ -25,9 +25,9 @@ object LiveTelemetryEngine {
                 else -> v
             }
         }
-        val totKb = Regex("MemTotal:\s*(\d+)").find(memInfo)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-        val avlKb = Regex("MemAvailable:\s*(\d+)").find(memInfo)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-        val fps = Regex("fps=([\d\.]+)").find(displayInfo)?.groupValues?.get(1)?.toDoubleOrNull()
+        val totKb = Regex("MemTotal:\\s*(\\d+)").find(memInfo)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+        val avlKb = Regex("MemAvailable:\\s*(\\d+)").find(memInfo)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+        val fps = Regex("fps=([\\d\\.]+)").find(displayInfo)?.groupValues?.get(1)?.toDoubleOrNull()
         return LiveTelemetrySnapshot(
             batteryPercent = lvl,
             batteryTempC = bTemp,
