@@ -1,20 +1,32 @@
-# MultiDroid Android & TV Suite v2.3
+# MultiDroid Android & TV Suite v2.4
 
-Kotlin / Jetpack Compose toolkit for managing Android phones, tablets, Android TV and Google TV boxes over ADB + Shizuku.
+Bộ công cụ Kotlin / Jetpack Compose quản lý điện thoại, máy tính bảng, Android TV và Google TV box qua ADB + Shizuku.
 
-## Build 3 APK editions (Mobile, TV, Pro)
+## Giao diện (v2.4)
 
-GitHub Actions workflow: **Build MultiDroid 3-Edition APKs (Mobile, TV, Pro)** — tab **Actions** > Run workflow.
+Thiết kế lại theo mô hình app quản lý ứng dụng, toàn bộ icon dùng vector của Material:
 
-Local build:
+1. **Ứng dụng** — header gradient hiển thị thiết bị, trạng thái backend, số ứng dụng / đã tắt / yêu thích / pin. Bên dưới là ô tìm kiếm, bộ lọc (tất cả / người dùng / hệ thống / đã tắt / yêu thích), sắp xếp, danh sách app có icon thật, nhãn trạng thái, gắn sao yêu thích.
+2. **Chi tiết app** — chạm vào một app để mở hộp thoại với đủ hành động: vô hiệu hoá / kích hoạt, dừng chạy, xoá cache, sao lưu APK, xoá dữ liệu, gỡ cài đặt (2 thao tác phá huỷ có bước xác nhận), kèm xem trước và sao chép lệnh.
+3. **Tinh giản** — danh sách gói debloat theo Mobile / TV / tất cả, phân mức rủi ro, tắt an toàn hoặc khoá chạy nền bằng một chạm.
+4. **Công cụ** — Wi-Fi ADB tự động, Shizuku (kiểm tra / mở app), Private DNS (AdGuard, Cloudflare, Google), điều khiển TV từ xa bằng D-Pad, dọn cache sâu và bật 120Hz.
+5. **Thông tin** — tác giả, thông tin build, chọn theme (Obsidian / Carbon / Aurora), liên kết Shizuku và libadb-android.
+
+Mọi thao tác shell chạy qua Shizuku. Khi Shizuku chưa sẵn sàng, app hiển thị hướng dẫn và cho phép sao chép lệnh để chạy bằng ADB thay vì crash.
+
+## Build 3 phiên bản APK (Mobile, TV, Pro)
+
+Workflow: **Build MultiDroid 3-Edition APKs (Mobile, TV, Pro)** — tab **Actions** > Run workflow.
+
+Build cục bộ:
 
 ```bash
 gradle assembleMobileDebug assembleTvDebug assembleProDebug
 ```
 
-Outputs: `app/build/outputs/apk/{mobile,tv,pro}/debug/*.apk`
+Kết quả: `app/build/outputs/apk/{mobile,tv,pro}/debug/*.apk`
 
-## Auto Wi-Fi ADB + Shizuku
+## Tự động bật Wi-Fi ADB + Shizuku
 
-1. Connect the device by USB once (or LAN for Android TV), then run `scripts/MultiDroid_AutoWifiADB_Shizuku.ps1` (optional `-ShizukuApkPath "Shizuku.apk"`).
-2. After `WRITE_SECURE_SETTINGS` is granted once, use the **Bat Wi-Fi ADB Tu Dong** button inside the app.
+1. Cắm cáp USB một lần (hoặc LAN với Android TV), chạy `scripts/MultiDroid_AutoWifiADB_Shizuku.ps1` (thêm `-ShizukuApkPath "Shizuku.apk"` nếu máy chưa có Shizuku).
+2. Sau khi được cấp `WRITE_SECURE_SETTINGS` một lần, dùng nút **Bật Wi-Fi ADB** trong tab Công cụ.
