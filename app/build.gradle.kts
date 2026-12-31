@@ -12,9 +12,10 @@ android {
         applicationId = "com.multidroid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 310
-        versionName = "3.1.0"
+        versionCode = 320
+        versionName = "3.2.0"
         buildConfigField("String", "AUTHOR_TAG", "\"nhantuthanh\"")
+        manifestPlaceholders["appLabel"] = "MultiDroid"
         buildConfigField("String", "AUTHOR_URL", "\"https://github.com/adv247/MultiDroid_Android_TV_Suite\"")
     }
 
@@ -25,6 +26,7 @@ android {
             applicationIdSuffix = ".mobile"
             versionNameSuffix = "-mobile"
             buildConfigField("String", "EDITION_NAME", "\"MultiDroid Mobile\"")
+            manifestPlaceholders["appLabel"] = "MultiDroid Mobile"
             buildConfigField("boolean", "ENABLE_TV_LEANBACK", "false")
             buildConfigField("boolean", "ENABLE_PRO_MULTI_DEVICE", "false")
             buildConfigField("boolean", "ENABLE_PRO_FEATURES", "false")
@@ -34,6 +36,7 @@ android {
             applicationIdSuffix = ".tv"
             versionNameSuffix = "-tv"
             buildConfigField("String", "EDITION_NAME", "\"MultiDroid TV\"")
+            manifestPlaceholders["appLabel"] = "MultiDroid TV"
             buildConfigField("boolean", "ENABLE_TV_LEANBACK", "true")
             buildConfigField("boolean", "ENABLE_PRO_MULTI_DEVICE", "false")
             buildConfigField("boolean", "ENABLE_PRO_FEATURES", "false")
@@ -43,6 +46,7 @@ android {
             applicationIdSuffix = ".pro"
             versionNameSuffix = "-pro"
             buildConfigField("String", "EDITION_NAME", "\"MultiDroid Pro Unified\"")
+            manifestPlaceholders["appLabel"] = "MultiDroid Pro"
             buildConfigField("boolean", "ENABLE_TV_LEANBACK", "true")
             buildConfigField("boolean", "ENABLE_PRO_MULTI_DEVICE", "true")
             buildConfigField("boolean", "ENABLE_PRO_FEATURES", "true")

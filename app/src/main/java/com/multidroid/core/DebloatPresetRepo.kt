@@ -32,8 +32,11 @@ object DebloatPresetRepo {
     fun buildBackgroundFirewallCommand(packageName: String, block: Boolean): String =
         "cmd appops set $packageName RUN_ANY_IN_BACKGROUND ${if (block) "ignore" else "allow"}"
 
-    fun buildPlayStoreInstallCommand(apkRemotePath: String): String =
-        "pm install -r -i com.android.vending \"$apkRemotePath\""
+    fun buildPlayStoreInstallCommand(
+        apkRemotePath: String,
+        userId: Int = UserScope.currentUserId()
+    ): String =
+        "pm install -r --user $userId -i com.android.vending \"$apkRemotePath\""
 
     fun exportRollbackJson(disabledPackages: List<String>): String {
         val root = JSONObject()

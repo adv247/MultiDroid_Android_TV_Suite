@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -63,6 +64,7 @@ import com.multidroid.core.ProcessEntry
 import com.multidroid.core.ShellActionRunner
 import com.multidroid.core.SystemOps
 import com.multidroid.core.WifiApkServer
+import com.multidroid.ui.components.ProfileCloneDialog
 import com.multidroid.ui.components.WifiShareDialog
 import com.multidroid.theme.MdColors
 import com.multidroid.ui.components.AdbTcpInstallDialog
@@ -94,6 +96,7 @@ fun SystemScreen(onResult: (String) -> Unit) {
     val clipboard = LocalClipboardManager.current
     var showLogcat by remember { mutableStateOf(false) }
     var showAdbDialog by remember { mutableStateOf(false) }
+    var showProfileDialog by remember { mutableStateOf(false) }
 
     fun loadInfo() {
         if (infoLoading) return
@@ -421,6 +424,14 @@ fun SystemScreen(onResult: (String) -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Text("Cài sang máy khác (ADB TCP)")
             }
+            OutlinedButton(
+                onClick = { showProfileDialog = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.Security, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Bản sao profile (Dual / Secure Folder)")
+            }
         }
 
         Spacer(Modifier.height(4.dp))
@@ -454,6 +465,13 @@ fun SystemScreen(onResult: (String) -> Unit) {
     if (showAdbDialog) {
         AdbTcpInstallDialog(
             onDismiss = { showAdbDialog = false },
+            onResult = onResult
+        )
+    }
+
+    if (showProfileDialog) {
+        ProfileCloneDialog(
+            onDismiss = { showProfileDialog = false },
             onResult = onResult
         )
     }

@@ -18,9 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.multidroid.BuildConfig
 import com.multidroid.theme.MdColors
@@ -67,7 +68,7 @@ fun AboutScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         MdSectionCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -76,10 +77,10 @@ fun AboutScreen(
                         imageVector = Icons.Rounded.Person,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(12.dp).size(30.dp)
+                        modifier = Modifier.padding(10.dp).size(26.dp)
                     )
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "MultiDroid Suite",
@@ -87,7 +88,7 @@ fun AboutScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Bộ công cụ quản trị thiết bị Android",
+                        text = "Nhà phát triển ${BuildConfig.AUTHOR_TAG} • Bộ công cụ quản trị Android",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -112,26 +113,22 @@ fun AboutScreen(
 
         MdSectionCard {
             SectionTitle(
-                icon = Icons.Rounded.OpenInNew,
-                title = "Thông tin phần mềm",
-                subtitle = "Bản build đang chạy trên thiết bị"
+                icon = Icons.Rounded.Info,
+                title = "Thông tin",
+                subtitle = "Bản build, tác giả và quyền tính năng"
             )
-            InfoRow("Phiên bản", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            InfoRow("Edition", BuildConfig.EDITION_NAME)
-            InfoRow("Package", BuildConfig.APPLICATION_ID)
-            InfoRow("Build type", if (BuildConfig.DEBUG) "debug" else "release")
-            InfoRow("TV Leanback", if (BuildConfig.ENABLE_TV_LEANBACK) "Bật" else "Tắt")
-            InfoRow("Đa thiết bị", if (BuildConfig.ENABLE_PRO_MULTI_DEVICE) "Bật" else "Tắt")
-        }
-
-        MdSectionCard {
-            SectionTitle(
-                icon = Icons.Rounded.Person,
-                title = "Nhà phát triển",
-                subtitle = "Thông tin tác giả ứng dụng"
+            InfoGrid(
+                listOf(
+                    "Phiên bản" to BuildConfig.VERSION_NAME,
+                    "Mã build" to BuildConfig.VERSION_CODE.toString(),
+                    "Edition" to BuildConfig.EDITION_NAME,
+                    "Nhà phát triển" to BuildConfig.AUTHOR_TAG,
+                    "Package" to BuildConfig.APPLICATION_ID,
+                    "Kiểu build" to if (BuildConfig.DEBUG) "debug" else "release",
+                    "TV Leanback" to if (BuildConfig.ENABLE_TV_LEANBACK) "Bật" else "Tắt",
+                    "Đa thiết bị" to if (BuildConfig.ENABLE_PRO_MULTI_DEVICE) "Bật" else "Tắt"
+                )
             )
-            InfoRow("Nhà phát triển", BuildConfig.AUTHOR_TAG)
-            InfoRow("GitHub", "adv247")
         }
 
         MdSectionCard {
@@ -180,24 +177,34 @@ fun AboutScreen(
     }
 }
 
+/** Hai cot nho gon de nhin duoc nhieu thong tin hon ma khong phai cuon nhieu. */
 @Composable
-private fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = MdColors.info
-        )
+private fun InfoGrid(items: List<Pair<String, String>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (label, value) ->
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = value,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MdColors.info,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (pair.size == 1) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
@@ -218,7 +225,7 @@ private fun LinkRow(
         shape = shape
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
