@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -97,6 +99,8 @@ fun AppCard(
     onToggleFavorite: () -> Unit,
     onClick: () -> Unit,
     isTvMode: Boolean,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val accent = when {
@@ -112,7 +116,8 @@ fun AppCard(
             .clip(shape)
             .clickable(onClick = onClick),
         shape = shape,
-        color = MaterialTheme.colorScheme.surface,
+        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+        else MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp
     ) {
         Row(
@@ -167,7 +172,14 @@ fun AppCard(
                 }
             }
 
-            IconButton(onClick = onToggleFavorite) {
+            if (selectionMode) {
+                Icon(
+                    imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.Circle,
+                    contentDescription = if (selected) "Bỏ chọn" else "Chọn ứng dụng",
+                    tint = if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                )
+            } else IconButton(onClick = onToggleFavorite) {
                 Icon(
                     imageVector = Icons.Rounded.Star,
                     contentDescription = if (isFavorite) "Bỏ yêu thích" else "Thêm yêu thích",

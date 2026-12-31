@@ -213,7 +213,9 @@ private fun MultiDroidApp(
                             }
                         },
                         onSelect = { selectedApp = it },
-                        isTvMode = isTvMode
+                        isTvMode = isTvMode,
+                        onResult = { notify(it) },
+                        onReload = reload
                     )
                     MainTab.DEBLOAT -> DebloatScreen(onResult = { notify(it) })
                     MainTab.SYSTEM -> SystemScreen(onResult = { notify(it) })
