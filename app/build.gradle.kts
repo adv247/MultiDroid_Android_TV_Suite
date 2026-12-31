@@ -12,9 +12,9 @@ android {
         applicationId = "com.multidroid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 300
-        versionName = "3.0.0"
-        buildConfigField("String", "AUTHOR_TAG", "\"MultiDroid\"")
+        versionCode = 310
+        versionName = "3.1.0"
+        buildConfigField("String", "AUTHOR_TAG", "\"nhantuthanh\"")
         buildConfigField("String", "AUTHOR_URL", "\"https://github.com/adv247/MultiDroid_Android_TV_Suite\"")
     }
 

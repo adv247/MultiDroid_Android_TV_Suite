@@ -127,6 +127,16 @@ fun AboutScreen(
         MdSectionCard {
             SectionTitle(
                 icon = Icons.Rounded.Person,
+                title = "Nhà phát triển",
+                subtitle = "Thông tin tác giả ứng dụng"
+            )
+            InfoRow("Nhà phát triển", BuildConfig.AUTHOR_TAG)
+            InfoRow("GitHub", "adv247")
+        }
+
+        MdSectionCard {
+            SectionTitle(
+                icon = Icons.Rounded.Person,
                 title = "Giao diện",
                 subtitle = "Chọn bảng màu (theme) yêu thích"
             )
