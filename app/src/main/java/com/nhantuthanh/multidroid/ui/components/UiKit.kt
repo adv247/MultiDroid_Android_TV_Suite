@@ -99,10 +99,10 @@ fun GradientHeader(
                     }
                 }
                 IconButton(onClick = onRefresh) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Tai lai danh sach", tint = onGradient)
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Tải lại danh sách", tint = onGradient)
                 }
                 IconButton(onClick = onAbout) {
-                    Icon(Icons.Rounded.Info, contentDescription = "Thong tin", tint = onGradient)
+                    Icon(Icons.Rounded.Info, contentDescription = "Thông tin", tint = onGradient)
                 }
             }
 
@@ -217,12 +217,12 @@ fun SearchField(
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        placeholder = { Text("Tim theo ten hoac package...", style = MaterialTheme.typography.bodyMedium) },
+        placeholder = { Text("Tìm theo tên hoặc package...", style = MaterialTheme.typography.bodyMedium) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Xoa tim kiem")
+                    Icon(Icons.Rounded.Close, contentDescription = "Xoá tìm kiếm")
                 }
             }
         },

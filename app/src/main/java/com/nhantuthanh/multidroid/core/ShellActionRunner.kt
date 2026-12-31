@@ -17,7 +17,7 @@ import java.lang.reflect.Method
 object ShellActionRunner {
 
     const val NO_PERMISSION_HINT =
-        "Chua co quyen Shizuku. Vao tab Cong cu de kich hoat Shizuku, hoac sao chep lenh va chay bang ADB."
+        "Chưa có quyền Shizuku. Vào tab Công cụ để kích hoạt Shizuku, hoặc sao chép lệnh và chạy bằng ADB."
 
     private val newProcessMethod: Method? by lazy {
         runCatching {
@@ -37,10 +37,10 @@ object ShellActionRunner {
     }.getOrDefault(false)
 
     fun statusLabel(): String = when {
-        !runCatching { Shizuku.pingBinder() }.getOrDefault(false) -> "Shizuku chua chay"
+        !runCatching { Shizuku.pingBinder() }.getOrDefault(false) -> "Shizuku chưa chạy"
         !runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false) ->
-            "Shizuku chua duoc cap quyen"
-        else -> "San sang (Shizuku)"
+            "Shizuku chưa được cấp quyền"
+        else -> "Sẵn sàng (Shizuku)"
     }
 
     suspend fun execute(command: String): Result<String> = withContext(Dispatchers.IO) {
@@ -52,7 +52,7 @@ object ShellActionRunner {
             val exitCode = process.waitFor()
             if (exitCode != 0) {
                 throw IllegalStateException(
-                    stderr.ifBlank { stdout }.ifBlank { "Lenh that bai (exit $exitCode)" }
+                    stderr.ifBlank { stdout }.ifBlank { "Lệnh thất bại (exit $exitCode)" }
                 )
             }
             stdout.ifBlank { "OK" }
@@ -60,7 +60,7 @@ object ShellActionRunner {
     }
 
     suspend fun executeAll(commands: List<String>): Result<String> {
-        if (commands.isEmpty()) return Result.success("Khong co lenh nao.")
+        if (commands.isEmpty()) return Result.success("Không có lệnh nào.")
         val output = StringBuilder()
         for (cmd in commands) {
             val result = execute(cmd)
@@ -75,12 +75,12 @@ object ShellActionRunner {
     private fun createProcess(command: String): Process {
         val method = newProcessMethod
             ?: throw IllegalStateException(
-                "Ban Shizuku nay khong ho tro chay lenh truc tiep. Hay cap nhat Shizuku, hoac sao chep lenh va chay bang ADB."
+                "Bản Shizuku này không hỗ trợ chạy lệnh trực tiếp. Hãy cập nhật Shizuku, hoặc sao chép lệnh và chạy bằng ADB."
             )
         val process = runCatching {
             method.invoke(null, arrayOf("sh", "-c", command), null, null)
-        }.getOrElse { throw IllegalStateException("Khong khoi chay duoc shell qua Shizuku: ${it.message}") }
+        }.getOrElse { throw IllegalStateException("Không khởi chạy được shell qua Shizuku: ${it.message}") }
         return process as? Process
-            ?: throw IllegalStateException("Shizuku khong tra ve tien trinh shell hop le.")
+            ?: throw IllegalStateException("Shizuku không trả về tiến trình shell hợp lệ.")
     }
 }

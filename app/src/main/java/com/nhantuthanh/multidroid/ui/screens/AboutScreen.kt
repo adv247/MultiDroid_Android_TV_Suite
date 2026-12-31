@@ -59,7 +59,7 @@ fun AboutScreen(
     fun openUrl(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
-            .onFailure { onResult(it.message ?: "Khong mo duoc lien ket") }
+            .onFailure { onResult(it.message ?: "Không mở được liên kết") }
     }
 
     Column(
@@ -101,11 +101,11 @@ fun AboutScreen(
                 }
                 OutlinedButton(onClick = {
                     clipboard.setText(AnnotatedString(TELEGRAM_URL))
-                    onResult("Da sao chep lien ket Telegram")
+                    onResult("Đã sao chép liên kết Telegram")
                 }) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Sao chep")
+                    Text("Sao chép")
                 }
             }
         }
@@ -113,22 +113,22 @@ fun AboutScreen(
         MdSectionCard {
             SectionTitle(
                 icon = Icons.Rounded.OpenInNew,
-                title = "Thong tin phan mem",
-                subtitle = "Build dang chay tren thiet bi"
+                title = "Thông tin phần mềm",
+                subtitle = "Bản build đang chạy trên thiết bị"
             )
-            InfoRow("Phien ban", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            InfoRow("Phiên bản", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             InfoRow("Edition", BuildConfig.EDITION_NAME)
             InfoRow("Package", BuildConfig.APPLICATION_ID)
             InfoRow("Build type", if (BuildConfig.DEBUG) "debug" else "release")
-            InfoRow("TV Leanback", if (BuildConfig.ENABLE_TV_LEANBACK) "Bat" else "Tat")
-            InfoRow("Da thiet bi", if (BuildConfig.ENABLE_PRO_MULTI_DEVICE) "Bat" else "Tat")
+            InfoRow("TV Leanback", if (BuildConfig.ENABLE_TV_LEANBACK) "Bật" else "Tắt")
+            InfoRow("Đa thiết bị", if (BuildConfig.ENABLE_PRO_MULTI_DEVICE) "Bật" else "Tắt")
         }
 
         MdSectionCard {
             SectionTitle(
                 icon = Icons.Rounded.Person,
-                title = "Giao dien",
-                subtitle = "Chon bang mau (theme) yeu thich"
+                title = "Giao diện",
+                subtitle = "Chọn bảng màu (theme) yêu thích"
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MultiDroidThemeOption.entries.forEach { option ->
@@ -144,19 +144,19 @@ fun AboutScreen(
         MdSectionCard {
             SectionTitle(
                 icon = Icons.Rounded.Send,
-                title = "Cong cu & nguon mo",
-                subtitle = "Cac thanh phan ma MultiDroid dua vao"
+                title = "Công cụ & nguồn mở",
+                subtitle = "Các thành phần mà MultiDroid dựa vào"
             )
             LinkRow(
                 icon = Icons.Rounded.OpenInNew,
                 title = "Shizuku",
-                subtitle = "RikkaApps — chay lenh shell khong can root",
+                subtitle = "RikkaApps — chạy lệnh shell không cần root",
                 onOpen = { openUrl(SHIZUKU_URL) }
             )
             LinkRow(
                 icon = Icons.Rounded.OpenInNew,
                 title = "libadb-android",
-                subtitle = "MuntashirAkon — ADB khong day",
+                subtitle = "MuntashirAkon — ADB không dây",
                 onOpen = { openUrl(LIBADB_URL) }
             )
             Text(

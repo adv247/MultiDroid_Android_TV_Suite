@@ -152,11 +152,11 @@ fun AppCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TagChip(
-                        text = if (app.isSystem) "He thong" else "Nguoi dung",
+                        text = if (app.isSystem) "Hệ thống" else "Người dùng",
                         color = if (app.isSystem) MdColors.systemTag else MdColors.success
                     )
                     if (!app.enabled) {
-                        TagChip(text = "Da tat", color = MdColors.warning)
+                        TagChip(text = "Đã tắt", color = MdColors.warning)
                     }
                     Text(
                         text = "v${app.versionName}",
@@ -170,7 +170,7 @@ fun AppCard(
             IconButton(onClick = onToggleFavorite) {
                 Icon(
                     imageVector = Icons.Rounded.Star,
-                    contentDescription = if (isFavorite) "Bo yeu thich" else "Them yeu thich",
+                    contentDescription = if (isFavorite) "Bỏ yêu thích" else "Thêm yêu thích",
                     tint = if (isFavorite) MdColors.favorite else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                 )
             }

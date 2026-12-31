@@ -50,7 +50,7 @@ import com.nhantuthanh.multidroid.ui.components.TagChip
 import kotlinx.coroutines.launch
 
 private val platformOptions = listOf(
-    "all" to "Tat ca",
+    "all" to "Tất cả",
     "mobile" to "Mobile",
     "tv" to "TV / Box"
 )
@@ -85,7 +85,7 @@ fun DebloatScreen(onResult: (String) -> Unit) {
         }
 
         Text(
-            text = "${presets.size} goi de xuat • tat bang pm disable-user",
+            text = "${presets.size} gói đề xuất • tắt bằng pm disable-user",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -102,20 +102,20 @@ fun DebloatScreen(onResult: (String) -> Unit) {
                         scope.launch {
                             val cmd = DebloatPresetRepo.buildSafeDisableCommand(entry.packageName)
                             val result = ShellActionRunner.execute(cmd)
-                            onResult(result.fold({ "Da tat ${entry.label}" }, { it.message ?: "That bai" }))
+                            onResult(result.fold({ "Đã tắt ${entry.label}" }, { it.message ?: "That bai" }))
                         }
                     },
                     onBlockBackground = {
                         scope.launch {
                             val cmd = DebloatPresetRepo.buildBackgroundFirewallCommand(entry.packageName, true)
                             val result = ShellActionRunner.execute(cmd)
-                            onResult(result.fold({ "Da khoa chay nen ${entry.label}" }, { it.message ?: "That bai" }))
+                            onResult(result.fold({ "Đã khoá chạy nền ${entry.label}" }, { it.message ?: "That bai" }))
                         }
                     },
                     onCopy = {
                         val cmd = DebloatPresetRepo.buildSafeDisableCommand(entry.packageName)
                         clipboard.setText(AnnotatedString(cmd))
-                        onResult("Da sao chep: $cmd")
+                        onResult("Đã sao chép: $cmd")
                     }
                 )
             }
@@ -132,9 +132,9 @@ private fun DebloatCard(
 ) {
     val riskColor = riskColor(entry.risk)
     val riskLabel = when (entry.risk) {
-        RiskTier.SAFE -> "An toan"
-        RiskTier.CAUTION -> "Than trong"
-        RiskTier.USER -> "Tuy chon"
+        RiskTier.SAFE -> "An toàn"
+        RiskTier.CAUTION -> "Thận trọng"
+        RiskTier.USER -> "Tuỳ chọn"
     }
 
     Surface(
@@ -183,16 +183,16 @@ private fun DebloatCard(
                 TextButton(onClick = onDisable) {
                     Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Tat an toan")
+                    Text("Tắt an toàn")
                 }
                 TextButton(onClick = onBlockBackground) {
                     Icon(Icons.Rounded.WifiTethering, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Khoa nen")
+                    Text("Khoá nền")
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onCopy) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Sao chep lenh")
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Sao chép lệnh")
                 }
             }
         }

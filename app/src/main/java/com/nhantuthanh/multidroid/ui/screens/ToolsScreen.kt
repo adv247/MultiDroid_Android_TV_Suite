@@ -95,13 +95,13 @@ fun ToolsScreen(onResult: (String) -> Unit) {
             MdSectionCard {
                 SectionTitle(
                     icon = Icons.Rounded.Bolt,
-                    title = "Wi-Fi ADB tu dong",
-                    subtitle = "Mo cong 5555 va bat adb_wifi_enabled"
+                    title = "Wi-Fi ADB tự động",
+                    subtitle = "Mở cổng 5555 và bật adb_wifi_enabled"
                 )
                 Text(
                     text = backendHint,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (backendHint.startsWith("San sang")) MdColors.success else MdColors.warning
+                    color = if (backendHint.startsWith("Sẵn sàng")) MdColors.success else MdColors.warning
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
@@ -110,12 +110,12 @@ fun ToolsScreen(onResult: (String) -> Unit) {
                     }) {
                         Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Bat ngay")
+                        Text("Bật ngay")
                     }
                     OutlinedButton(onClick = {
                         copy(
                             AutoWifiAdbShizukuEngine.buildAutoWifiAdbShellScript(context.packageName),
-                            "Da sao chep script Wi-Fi ADB + Shizuku"
+                            "Đã sao chép script Wi-Fi ADB + Shizuku"
                         )
                     }) {
                         Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -131,7 +131,7 @@ fun ToolsScreen(onResult: (String) -> Unit) {
                 SectionTitle(
                     icon = Icons.Rounded.AdminPanelSettings,
                     title = "Shizuku",
-                    subtitle = "Backend chay lenh shell khong can root"
+                    subtitle = "Chạy lệnh shell không cần root"
                 )
                 Text(
                     text = shizukuReport,
@@ -146,21 +146,21 @@ fun ToolsScreen(onResult: (String) -> Unit) {
                     }) {
                         Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Kiem tra")
+                        Text("Kiểm tra")
                     }
                     OutlinedButton(onClick = {
                         val intent = context.packageManager
                             .getLaunchIntentForPackage(ShizukuSelfTestEngine.SHIZUKU_PKG)
                         if (intent == null) {
-                            onResult("Chua cai Shizuku tren thiet bi nay")
+                            onResult("Chưa cài Shizuku trên thiết bị này")
                         } else {
                             runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                                .onFailure { onResult(it.message ?: "Khong mo duoc Shizuku") }
+                                .onFailure { onResult(it.message ?: "Không mở được Shizuku") }
                         }
                     }) {
                         Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Mo Shizuku")
+                        Text("Mở Shizuku")
                     }
                 }
             }
@@ -171,7 +171,7 @@ fun ToolsScreen(onResult: (String) -> Unit) {
                 SectionTitle(
                     icon = Icons.Rounded.Dns,
                     title = "Private DNS",
-                    subtitle = "Chan quang cao cap he thong, ap dung qua Shizuku"
+                    subtitle = "Chặn quảng cáo cấp hệ thống, áp dụng qua Shizuku"
                 )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -184,7 +184,7 @@ fun ToolsScreen(onResult: (String) -> Unit) {
                                     PrivateDnsProxyEngine
                                         .applyPrivateDnsCommands(preset.mode, preset.hostname)
                                         .map { it.joinToString(" ") },
-                                    "Da ap dung DNS ${preset.label}"
+                                    "Đã áp dụng DNS ${preset.label}"
                                 )
                             },
                             label = { Text(preset.label) }
@@ -198,37 +198,37 @@ fun ToolsScreen(onResult: (String) -> Unit) {
             MdSectionCard {
                 SectionTitle(
                     icon = Icons.Rounded.Cast,
-                    title = "Dieu khien TV tu xa",
-                    subtitle = "Gui phim D-Pad toi Android TV / TV Box"
+                    title = "Điều khiển TV từ xa",
+                    subtitle = "Gửi phím D-Pad tới Android TV / TV Box"
                 )
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    RemoteKey(Icons.Rounded.KeyboardArrowUp, "Len") {
-                        runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_UP), "Da gui phim Len")
+                    RemoteKey(Icons.Rounded.KeyboardArrowUp, "Lên") {
+                        runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_UP), "Đã gửi phím Lên")
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        RemoteKey(Icons.Rounded.KeyboardArrowLeft, "Trai") {
-                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_LEFT), "Da gui phim Trai")
+                        RemoteKey(Icons.Rounded.KeyboardArrowLeft, "Trái") {
+                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_LEFT), "Đã gửi phím Trái")
                         }
                         RemoteKey(Icons.Rounded.Check, "OK") {
-                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_CENTER), "Da gui phim OK")
+                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_CENTER), "Đã gửi phím OK")
                         }
-                        RemoteKey(Icons.Rounded.KeyboardArrowRight, "Phai") {
-                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_RIGHT), "Da gui phim Phai")
+                        RemoteKey(Icons.Rounded.KeyboardArrowRight, "Phải") {
+                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_RIGHT), "Đã gửi phím Phải")
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         RemoteKey(Icons.Rounded.ArrowBack, "Back") {
-                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.BACK), "Da gui phim Back")
+                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.BACK), "Đã gửi phím Back")
                         }
-                        RemoteKey(Icons.Rounded.KeyboardArrowDown, "Xuong") {
-                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_DOWN), "Da gui phim Xuong")
+                        RemoteKey(Icons.Rounded.KeyboardArrowDown, "Xuống") {
+                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.DPAD_DOWN), "Đã gửi phím Xuống")
                         }
                         RemoteKey(Icons.Rounded.Home, "Home") {
-                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.HOME), "Da gui phim Home")
+                            runCommands(VirtualTvRemoteEngine.keyEventCommand(com.nhantuthanh.multidroid.core.TvRemoteKey.HOME), "Đã gửi phím Home")
                         }
                     }
                 }
@@ -239,26 +239,26 @@ fun ToolsScreen(onResult: (String) -> Unit) {
             MdSectionCard {
                 SectionTitle(
                     icon = Icons.Rounded.CleaningServices,
-                    title = "Bao tri & toi uu",
-                    subtitle = "Don cache sau va tang tan so quet"
+                    title = "Bảo trì & tối ưu",
+                    subtitle = "Dọn cache sâu và tăng tần số quét"
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
-                        runCommands(SystemOptimizeEngine.buildSdMaidDeepCacheCommands(), "Da don cache sau")
+                        runCommands(SystemOptimizeEngine.buildSdMaidDeepCacheCommands(), "Đã dọn cache sâu")
                     }) {
                         Icon(Icons.Rounded.CleaningServices, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Don cache")
+                        Text("Dọn cache")
                     }
                     OutlinedButton(onClick = {
-                        runCommands(SystemOptimizeEngine.buildHyperOs120HzCommands(), "Da bat 120Hz")
+                        runCommands(SystemOptimizeEngine.buildHyperOs120HzCommands(), "Đã bật 120Hz")
                     }) {
                         Icon(Icons.Rounded.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("120Hz")
                     }
                     OutlinedButton(onClick = {
-                        copy(SystemOptimizeEngine.buildSdMaidDeepCacheCommands().joinToString("\n"), "Da sao chep lenh don cache")
+                        copy(SystemOptimizeEngine.buildSdMaidDeepCacheCommands().joinToString("\n"), "Đã sao chép lệnh dọn cache")
                     }) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))

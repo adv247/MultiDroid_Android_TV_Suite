@@ -82,10 +82,10 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class MainTab(val label: String, val icon: ImageVector) {
-    APPS("Ung dung", Icons.Rounded.Apps),
-    DEBLOAT("Tinh gon", Icons.Rounded.Shield),
-    TOOLS("Cong cu", Icons.Rounded.Build),
-    ABOUT("Thong tin", Icons.Rounded.Info)
+    APPS("Ứng dụng", Icons.Rounded.Apps),
+    DEBLOAT("Tinh giản", Icons.Rounded.Shield),
+    TOOLS("Công cụ", Icons.Rounded.Build),
+    ABOUT("Thông tin", Icons.Rounded.Info)
 }
 
 @Composable
@@ -129,8 +129,8 @@ private fun MultiDroidApp(
             val result = ShellActionRunner.execute(command)
             snackbarHostState.showSnackbar(
                 result.fold(
-                    onSuccess = { "${action.label} • ${app.label}: thanh cong" },
-                    onFailure = { it.message ?: "That bai: ${action.label}" }
+                    onSuccess = { "${action.label} • ${app.label}: thành công" },
+                    onFailure = { it.message ?: "Thất bại: ${action.label}" }
                 )
             )
             if (result.isSuccess) reload()
@@ -143,9 +143,9 @@ private fun MultiDroidApp(
     }
 
     val headerStats = listOf(
-        HeaderStat(Icons.Rounded.Apps, apps.size.toString(), "ung dung"),
-        HeaderStat(Icons.Rounded.Warning, apps.count { !it.enabled }.toString(), "da tat"),
-        HeaderStat(Icons.Rounded.Star, favorites.size.toString(), "yeu thich"),
+        HeaderStat(Icons.Rounded.Apps, apps.size.toString(), "ứng dụng"),
+        HeaderStat(Icons.Rounded.Warning, apps.count { !it.enabled }.toString(), "đã tắt"),
+        HeaderStat(Icons.Rounded.Star, favorites.size.toString(), "yêu thích"),
         HeaderStat(Icons.Rounded.BatteryFull, if (batteryPercent >= 0) "$batteryPercent%" else "-", "pin")
     )
 
@@ -169,7 +169,7 @@ private fun MultiDroidApp(
                 GradientHeader(
                     title = editionName,
                     subtitle = "${Build.MANUFACTURER} ${Build.MODEL}",
-                    statusText = "Backend: ${ShellActionRunner.statusLabel()}",
+                    statusText = "Kết nối: ${ShellActionRunner.statusLabel()}",
                     stats = headerStats,
                     onRefresh = reload,
                     onAbout = { tab = MainTab.ABOUT },
@@ -178,9 +178,9 @@ private fun MultiDroidApp(
             } else {
                 Text(
                     text = when (tab) {
-                        MainTab.DEBLOAT -> "Tinh gon he thong"
-                        MainTab.TOOLS -> "Cong cu ADB"
-                        MainTab.ABOUT -> "Thong tin phan mem"
+                        MainTab.DEBLOAT -> "Tinh giản hệ thống"
+                        MainTab.TOOLS -> "Công cụ ADB"
+                        MainTab.ABOUT -> "Thông tin phần mềm"
                         MainTab.APPS -> ""
                     },
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
@@ -238,7 +238,7 @@ private fun MultiDroidApp(
             onDismiss = { selectedApp = null },
             onCopyCommand = { command ->
                 clipboard.setText(AnnotatedString(command))
-                notify("Da sao chep: ${command.take(70)}")
+                notify("Đã sao chép: ${command.take(70)}")
             },
             onAction = { action ->
                 selectedApp = null

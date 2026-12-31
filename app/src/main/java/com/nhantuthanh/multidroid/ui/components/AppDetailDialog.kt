@@ -112,17 +112,17 @@ fun AppDetailDialog(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             TagChip(
-                                text = if (app.isSystem) "He thong" else "Nguoi dung",
+                                text = if (app.isSystem) "Hệ thống" else "Người dùng",
                                 color = if (app.isSystem) MdColors.systemTag else MdColors.success
                             )
                             TagChip(text = "v${app.versionName}", color = MdColors.info)
-                            if (!app.enabled) TagChip(text = "Da tat", color = MdColors.warning)
+                            if (!app.enabled) TagChip(text = "Đã tắt", color = MdColors.warning)
                         }
                     }
                     IconButton(onClick = onToggleFavorite) {
                         Icon(
                             imageVector = Icons.Rounded.Star,
-                            contentDescription = if (isFavorite) "Bo yeu thich" else "Them yeu thich",
+                            contentDescription = if (isFavorite) "Bỏ yêu thích" else "Thêm yêu thích",
                             tint = if (isFavorite) MdColors.favorite else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                         )
                     }
@@ -131,7 +131,7 @@ fun AppDetailDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
                 Text(
-                    text = "Hanh dong",
+                    text = "Hành động",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -158,12 +158,12 @@ fun AppDetailDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
                 Text(
-                    text = "Backend: $backendLabel",
+                    text = "Kết nối: $backendLabel",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (backendLabel.startsWith("San sang")) MdColors.success else MdColors.warning
+                    color = if (backendLabel.startsWith("Sẵn sàng")) MdColors.success else MdColors.warning
                 )
                 Text(
-                    text = "Lenh vi du: " + AppActionEngine.preview(
+                    text = "Lệnh ví dụ: " + AppActionEngine.preview(
                         app.packageName,
                         if (app.enabled) AppAction.DISABLE else AppAction.ENABLE
                     ),
@@ -187,9 +187,9 @@ fun AppDetailDialog(
                                 )
                             )
                         }
-                    ) { Text("Sao chep lenh") }
+                    ) { Text("Sao chép lệnh") }
                     Spacer(Modifier.width(4.dp))
-                    TextButton(onClick = onDismiss) { Text("Dong") }
+                    TextButton(onClick = onDismiss) { Text("Đóng") }
                 }
                 Spacer(Modifier.height(2.dp))
             }
@@ -200,16 +200,16 @@ fun AppDetailDialog(
     if (confirming != null) {
         AlertDialog(
             onDismissRequest = { pendingAction = null },
-            title = { Text("Xac nhan: ${confirming.label}") },
-            text = { Text("Thao tac \"${confirming.label}\" voi ${app.label} khong the hoan tac. Tiep tuc?") },
+            title = { Text("Xác nhận: ${confirming.label}") },
+            text = { Text("Thao tác \"${confirming.label}\" với ${app.label} không thể hoàn tác. Tiếp tục?") },
             confirmButton = {
                 TextButton(onClick = {
                     pendingAction = null
                     onAction(confirming)
-                }) { Text("Dong y") }
+                }) { Text("Đồng ý") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingAction = null }) { Text("Huy") }
+                TextButton(onClick = { pendingAction = null }) { Text("Huỷ") }
             }
         )
     }

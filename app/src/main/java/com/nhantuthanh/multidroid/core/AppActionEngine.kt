@@ -2,13 +2,13 @@ package com.nhantuthanh.multidroid.core
 
 /** Cac hanh dong quan ly ung dung, sinh lenh shell tuong ung. */
 enum class AppAction(val label: String, val destructive: Boolean = false) {
-    DISABLE("Vo hieu hoa"),
-    ENABLE("Kich hoat"),
-    FORCE_STOP("Dung chay"),
-    CLEAR_CACHE("Xoa cache"),
-    CLEAR_DATA("Xoa du lieu", destructive = true),
-    BACKUP_APK("Sao luu APK"),
-    UNINSTALL("Go cai dat", destructive = true)
+    DISABLE("Vô hiệu hoá"),
+    ENABLE("Kích hoạt"),
+    FORCE_STOP("Dừng chạy"),
+    CLEAR_CACHE("Xoá cache"),
+    CLEAR_DATA("Xoá dữ liệu", destructive = true),
+    BACKUP_APK("Sao lưu APK"),
+    UNINSTALL("Gỡ cài đặt", destructive = true)
 }
 
 object AppActionEngine {

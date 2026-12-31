@@ -38,17 +38,17 @@ import com.nhantuthanh.multidroid.ui.components.EmptyState
 import com.nhantuthanh.multidroid.ui.components.SearchField
 
 enum class AppFilter(val label: String) {
-    ALL("Tat ca"),
-    USER("Nguoi dung"),
-    SYSTEM("He thong"),
-    DISABLED("Da tat"),
-    FAVORITES("Yeu thich")
+    ALL("Tất cả"),
+    USER("Người dùng"),
+    SYSTEM("Hệ thống"),
+    DISABLED("Đã tắt"),
+    FAVORITES("Yêu thích")
 }
 
 enum class AppSort(val label: String) {
-    NAME("Ten A-Z"),
+    NAME("Tên A-Z"),
     PACKAGE("Package A-Z"),
-    SYSTEM_FIRST("He thong truoc")
+    SYSTEM_FIRST("Hệ thống trước")
 }
 
 @Composable
@@ -117,7 +117,7 @@ fun AppsScreen(
         }
 
         Text(
-            text = "${visible.size} ung dung" + if (filter == AppFilter.ALL) "" else " • ${filter.label}",
+            text = "${visible.size} ứng dụng" + if (filter == AppFilter.ALL) "" else " • ${filter.label}",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -131,8 +131,8 @@ fun AppsScreen(
                 item {
                     EmptyState(
                         icon = Icons.Rounded.Apps,
-                        title = "Khong tim thay ung dung",
-                        description = "Thu doi tu khoa hoac bo loc khac."
+                        title = "Không tìm thấy ứng dụng",
+                        description = "Thử đổi từ khoá hoặc bộ lọc khác."
                     )
                 }
             }
@@ -154,7 +154,7 @@ private fun SortMenu(current: AppSort, onSelect: (AppSort) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Rounded.Sort, contentDescription = "Sap xep")
+            Icon(Icons.Rounded.Sort, contentDescription = "Sắp xếp")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             AppSort.entries.forEach { option ->
