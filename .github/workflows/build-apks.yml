@@ -29,14 +29,14 @@ jobs:
       - name: Collect APKs
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/mobile/debug/*.apk dist/MultiDroid-Mobile-v3.2.0-debug.apk
-          cp app/build/outputs/apk/tv/debug/*.apk dist/MultiDroid-TV-v3.2.0-debug.apk
-          cp app/build/outputs/apk/pro/debug/*.apk dist/MultiDroid-Pro-v3.2.0-debug.apk
+          cp app/build/outputs/apk/mobile/debug/*.apk dist/MultiDroid-Mobile-v3.3.0-debug.apk
+          cp app/build/outputs/apk/tv/debug/*.apk dist/MultiDroid-TV-v3.3.0-debug.apk
+          cp app/build/outputs/apk/pro/debug/*.apk dist/MultiDroid-Pro-v3.3.0-debug.apk
           ls -lh dist
 
       - name: Upload 3 APKs
         uses: actions/upload-artifact@v4
         with:
-          name: MultiDroid-v3.2.0-3-Editions-APKs
+          name: MultiDroid-v3.3.0-3-Editions-APKs
           path: dist/*.apk
           if-no-files-found: error

@@ -12,8 +12,8 @@ android {
         applicationId = "com.multidroid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 320
-        versionName = "3.2.0"
+        versionCode = 330
+        versionName = "3.3.0"
         buildConfigField("String", "AUTHOR_TAG", "\"nhantuthanh\"")
         manifestPlaceholders["appLabel"] = "MultiDroid"
         buildConfigField("String", "AUTHOR_URL", "\"https://github.com/adv247/MultiDroid_Android_TV_Suite\"")

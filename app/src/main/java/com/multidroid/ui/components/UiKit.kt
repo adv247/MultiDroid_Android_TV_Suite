@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
@@ -51,7 +52,7 @@ data class HeaderStat(
     val onClick: (() -> Unit)? = null
 )
 
-/** Header gradient giong ADB AppControl: ten thiet bi, badge ADB, trang thai va chi so nhanh. */
+/** Header gradient gon: ten thiet bi, badge, trang thai va dai chi so nhanh mot hang. */
 @Composable
 fun GradientHeader(
     title: String,
@@ -60,6 +61,7 @@ fun GradientHeader(
     stats: List<HeaderStat>,
     onRefresh: () -> Unit,
     onAbout: () -> Unit,
+    onInstallApk: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -69,14 +71,14 @@ fun GradientHeader(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(gradient)
     ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
@@ -85,51 +87,72 @@ fun GradientHeader(
                         imageVector = Icons.Rounded.Android,
                         contentDescription = null,
                         tint = onGradient,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = onGradient,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         HeaderBadge(text = "ADB")
                         HeaderBadge(text = subtitle)
                     }
                 }
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Tải lại danh sách", tint = onGradient)
+                if (onInstallApk != null) {
+                    IconButton(onClick = onInstallApk, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.InstallMobile,
+                            contentDescription = "Cài APK qua ADB TCP",
+                            tint = onGradient,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
-                IconButton(onClick = onAbout) {
-                    Icon(Icons.Rounded.Info, contentDescription = "Thông tin", tint = onGradient)
+                IconButton(onClick = onRefresh, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "Tải lại danh sách",
+                        tint = onGradient,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = onAbout, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = "Thông tin",
+                        tint = onGradient,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.bodySmall,
-                color = onGradient.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (statusText.isNotBlank()) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = onGradient.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                stats.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { stat ->
-                            HeaderStatPill(stat = stat, onGradient = onGradient, modifier = Modifier.weight(1f))
-                        }
-                        if (pair.size == 1) {
-                            Spacer(Modifier.weight(1f))
-                        }
-                    }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                stats.forEach { stat ->
+                    HeaderStatPill(stat = stat, onGradient = onGradient)
                 }
             }
         }
@@ -158,7 +181,7 @@ private fun HeaderStatPill(
     modifier: Modifier = Modifier
 ) {
     val action = stat.onClick
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     Surface(
         modifier = modifier
             .clip(shape)
@@ -167,14 +190,14 @@ private fun HeaderStatPill(
         color = if (stat.selected) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.18f)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(stat.icon, contentDescription = null, tint = onGradient, modifier = Modifier.size(15.dp))
+            Icon(stat.icon, contentDescription = null, tint = onGradient, modifier = Modifier.size(13.dp))
             Text(
                 text = stat.value,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = onGradient,
                 maxLines = 1

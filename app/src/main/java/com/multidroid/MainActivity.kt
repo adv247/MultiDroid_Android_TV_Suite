@@ -211,24 +211,13 @@ private fun MultiDroidApp(
                     stats = headerStats,
                     onRefresh = reload,
                     onAbout = { tab = MainTab.ABOUT },
-                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)
+                    onInstallApk = if (BuildConfig.ENABLE_PRO_FEATURES) {
+                        null
+                    } else {
+                        { showAdbQuick = true }
+                    },
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 6.dp)
                 )
-                if (!BuildConfig.ENABLE_PRO_FEATURES) {
-                    OutlinedButton(
-                        onClick = { showAdbQuick = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 14.dp, end = 14.dp, bottom = 6.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.PhoneAndroid,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Cài APK qua ADB TCP")
-                    }
-                }
             } else {
                 Text(
                     text = when (tab) {

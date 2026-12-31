@@ -135,25 +135,14 @@ fun AppsScreen(
 
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        SearchField(query = query, onQueryChange = onQueryChange)
-
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                AppFilter.entries.forEach { option ->
-                    FilterChip(
-                        selected = option == filter,
-                        onClick = { onFilterChange(option) },
-                        label = { Text(option.label) }
-                    )
-                }
-            }
+            SearchField(
+                query = query,
+                onQueryChange = onQueryChange,
+                modifier = Modifier.weight(1f)
+            )
             SortMenu(current = sort, onSelect = onSortChange)
             IconButton(onClick = {
                 selectionMode = !selectionMode
@@ -168,15 +157,33 @@ fun AppsScreen(
             }
         }
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppFilter.entries.forEach { option ->
+                FilterChip(
+                    selected = option == filter,
+                    onClick = { onFilterChange(option) },
+                    label = { Text(option.label) }
+                )
+            }
+        }
+
         if (isLoading) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
-        Text(
-            text = "${visible.size} ứng dụng" + if (filter == AppFilter.ALL) "" else " • ${filter.label}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (filter != AppFilter.ALL || query.isNotBlank()) {
+            Text(
+                text = "${visible.size} ứng dụng" + if (filter == AppFilter.ALL) "" else " • ${filter.label}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         if (selectionMode) {
             Row(
