@@ -72,12 +72,12 @@ object AdbTcpClient {
                 val input = DataInputStream(raw.getInputStream())
                 val output: OutputStream = raw.getOutputStream()
 
-                handshake(input, output, keyPair, onLog)
+                val chunkSize = handshake(input, output, keyPair, onLog)
 
                 val remotePath = "/data/local/tmp/" +
                     apk.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
                 onLog("Đang đẩy ${apk.name} (${apk.length() / 1024} KB) sang máy đích ...")
-                pushFile(input, output, apk, remotePath, onLog)
+                pushFile(input, output, apk, remotePath, chunkSize, onLog)
                 onLog("Đã đẩy tệp. Đang cài đặt ...")
 
                 val installOutput = shell(input, output, "pm install -r $remotePath")
@@ -100,7 +100,7 @@ object AdbTcpClient {
         output: OutputStream,
         keyPair: KeyPair,
         onLog: (String) -> Unit
-    ) {
+    ): Int {
         sendPacket(output, A_CNXN, 0x01000000, MAX_PAYLOAD, "host::\u0000".toByteArray())
         var sentPublicKey = false
 
@@ -129,7 +129,8 @@ object AdbTcpClient {
                 }
                 A_CNXN -> {
                     onLog("Đã xác thực và kết nối máy đích.")
-                    return
+                    val deviceMax = if (packet.arg1 > 0) packet.arg1 else MAX_PAYLOAD
+                    return minOf(MAX_PAYLOAD, maxOf(deviceMax, 4096))
                 }
                 A_STLS -> throw IllegalStateException(
                     "Máy đích yêu cầu TLS của Wireless debugging (Android 11+), " +
@@ -159,11 +160,12 @@ object AdbTcpClient {
         output: OutputStream,
         localId: Int,
         remoteId: Int,
-        data: ByteArray
+        data: ByteArray,
+        chunkSize: Int
     ) {
         var offset = 0
         while (offset < data.size) {
-            val size = minOf(MAX_PAYLOAD, data.size - offset)
+            val size = minOf(chunkSize, data.size - offset)
             val chunk = data.copyOfRange(offset, offset + size)
             sendPacket(output, A_WRTE, localId, remoteId, chunk)
             offset += size
@@ -193,6 +195,7 @@ object AdbTcpClient {
         output: OutputStream,
         localFile: File,
         remotePath: String,
+        chunkSize: Int,
         onLog: (String) -> Unit
     ) {
         val localId = 1
@@ -204,7 +207,7 @@ object AdbTcpClient {
         pending.write(spec)
 
         localFile.inputStream().use { stream ->
-            val buffer = ByteArray(MAX_PAYLOAD)
+            val buffer = ByteArray(chunkSize)
             var sent = 0L
             while (true) {
                 val read = stream.read(buffer)
@@ -212,15 +215,15 @@ object AdbTcpClient {
                 pending.write(syncRequest("DATA", read))
                 pending.write(buffer, 0, read)
                 sent += read
-                if (pending.size() >= 512 * 1024) {
-                    writeStream(input, output, localId, remoteId, pending.toByteArray())
+                if (pending.size() >= chunkSize * 8) {
+                    writeStream(input, output, localId, remoteId, pending.toByteArray(), chunkSize)
                     pending = ByteArrayOutputStream()
                     onLog("Đã gửi ${sent / 1024} KB ...")
                 }
             }
         }
         pending.write(syncRequest("DONE", 0))
-        writeStream(input, output, localId, remoteId, pending.toByteArray())
+        writeStream(input, output, localId, remoteId, pending.toByteArray(), chunkSize)
 
         val response = readSyncResponse(input, output, localId)
         if (!response.startsWith("OKAY")) {
