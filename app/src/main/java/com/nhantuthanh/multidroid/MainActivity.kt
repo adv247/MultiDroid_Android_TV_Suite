@@ -3,21 +3,63 @@ package com.nhantuthanh.multidroid
 import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
+import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.BatteryFull
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nhantuthanh.multidroid.adb.AutoWifiAdbShizukuEngine
-import com.nhantuthanh.multidroid.core.DebloatPresetRepo
+import com.nhantuthanh.multidroid.core.AppAction
+import com.nhantuthanh.multidroid.core.AppActionEngine
+import com.nhantuthanh.multidroid.core.ShellActionRunner
+import com.nhantuthanh.multidroid.data.InstalledApp
+import com.nhantuthanh.multidroid.data.InstalledAppRepository
 import com.nhantuthanh.multidroid.theme.MultiDroidTheme
 import com.nhantuthanh.multidroid.theme.MultiDroidThemeOption
+import com.nhantuthanh.multidroid.ui.components.AppDetailDialog
+import com.nhantuthanh.multidroid.ui.components.GradientHeader
+import com.nhantuthanh.multidroid.ui.components.HeaderStat
+import com.nhantuthanh.multidroid.ui.screens.AboutScreen
+import com.nhantuthanh.multidroid.ui.screens.AppFilter
+import com.nhantuthanh.multidroid.ui.screens.AppSort
+import com.nhantuthanh.multidroid.ui.screens.AppsScreen
+import com.nhantuthanh.multidroid.ui.screens.DebloatScreen
+import com.nhantuthanh.multidroid.ui.screens.ToolsScreen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,87 +68,182 @@ class MainActivity : ComponentActivity() {
         val isTelevision = uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 
         setContent {
-            var selectedTheme by remember { mutableStateOf(MultiDroidThemeOption.OBSIDIAN_MICA) }
-            MultiDroidTheme(option = selectedTheme) {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    MultiDroidHomeScreen(
-                        isTvMode = isTelevision || BuildConfig.ENABLE_TV_LEANBACK,
-                        editionName = BuildConfig.EDITION_NAME,
-                        currentTheme = selectedTheme,
-                        onThemeChange = { selectedTheme = it }
-                    )
-                }
+            var themeOption by remember { mutableStateOf(MultiDroidThemeOption.OBSIDIAN_MICA) }
+            MultiDroidTheme(option = themeOption) {
+                MultiDroidApp(
+                    isTvMode = isTelevision || BuildConfig.ENABLE_TV_LEANBACK,
+                    editionName = BuildConfig.EDITION_NAME,
+                    currentTheme = themeOption,
+                    onThemeChange = { themeOption = it }
+                )
             }
         }
     }
 }
 
+private enum class MainTab(val label: String, val icon: ImageVector) {
+    APPS("Ung dung", Icons.Rounded.Apps),
+    DEBLOAT("Tinh gon", Icons.Rounded.Shield),
+    TOOLS("Cong cu", Icons.Rounded.Build),
+    ABOUT("Thong tin", Icons.Rounded.Info)
+}
+
 @Composable
-fun MultiDroidHomeScreen(
+private fun MultiDroidApp(
     isTvMode: Boolean,
     editionName: String,
     currentTheme: MultiDroidThemeOption,
     onThemeChange: (MultiDroidThemeOption) -> Unit
 ) {
     val context = LocalContext.current
-    val platformFilter = if (isTvMode) "tv" else "mobile"
-    val presets = remember(platformFilter) {
-        DebloatPresetRepo.defaultPresets.filter { it.platform == platformFilter || it.platform == "both" }
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val clipboard = LocalClipboardManager.current
+
+    var tab by remember { mutableStateOf(MainTab.APPS) }
+    var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(AppFilter.ALL) }
+    var sort by remember { mutableStateOf(AppSort.NAME) }
+    var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedApp by remember { mutableStateOf<InstalledApp?>(null) }
+
+    val reload: () -> Unit = {
+        scope.launch {
+            isLoading = true
+            apps = InstalledAppRepository.load(context)
+            isLoading = false
+        }
     }
-    var statusMessage by remember { mutableStateOf("San sang Wi-Fi ADB + Shizuku ($editionName)") }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = "$editionName — ${if (isTvMode) "10-Foot Leanback TV" else "Mobile / Tablet"}", style = MaterialTheme.typography.titleLarge)
-        Text(text = statusMessage, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+    LaunchedEffect(Unit) { reload() }
 
-        // 3 Locked UI/UX Pro Max + Stitch Theme Switcher
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MultiDroidThemeOption.entries.forEach { opt ->
-                FilterChip(
-                    selected = opt == currentTheme,
-                    onClick = { onThemeChange(opt) },
-                    label = { Text(opt.label) }
+    fun notify(message: String) {
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    fun runAction(app: InstalledApp, action: AppAction) {
+        scope.launch {
+            val command = AppActionEngine.command(app.packageName, action)
+            val result = ShellActionRunner.execute(command)
+            snackbarHostState.showSnackbar(
+                result.fold(
+                    onSuccess = { "${action.label} • ${app.label}: thanh cong" },
+                    onFailure = { it.message ?: "That bai: ${action.label}" }
                 )
-            }
+            )
+            if (result.isSuccess) reload()
         }
+    }
 
-        // Auto-Enable Wireless ADB & Shizuku Action Row
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                val res = AutoWifiAdbShizukuEngine.tryEnableWirelessDebuggingLocally(context)
-                statusMessage = res.fold(onSuccess = { it }, onFailure = { it.message ?: "Loi quyen" })
-            }) {
-                Text("Bat Wi-Fi ADB Tu Dong")
-            }
-            OutlinedButton(onClick = {
-                val script = AutoWifiAdbShizukuEngine.buildAutoWifiAdbShellScript(context.packageName)
-                statusMessage = "Da chuan bi Shell Shizuku + Wi-Fi ADB (${script.lines().size} lenh)"
-            }) {
-                Text("Kich hoat Shizuku")
-            }
-        }
+    val batteryPercent = remember {
+        val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+        batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+    }
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(presets) { entry ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(text = "${entry.label} [${entry.risk}]", style = MaterialTheme.typography.titleMedium)
-                        Text(text = entry.packageName, style = MaterialTheme.typography.bodySmall)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = {
-                                statusMessage = "Safe Disable: ${DebloatPresetRepo.buildSafeDisableCommand(entry.packageName)}"
-                            }) { Text("Tat an toan") }
-                            OutlinedButton(onClick = {
-                                statusMessage = "Firewall: ${DebloatPresetRepo.buildBackgroundFirewallCommand(entry.packageName, true)}"
-                            }) { Text("Khoa chay nen") }
-                        }
-                    }
+    val headerStats = listOf(
+        HeaderStat(Icons.Rounded.Apps, apps.size.toString(), "ung dung"),
+        HeaderStat(Icons.Rounded.Warning, apps.count { !it.enabled }.toString(), "da tat"),
+        HeaderStat(Icons.Rounded.Star, favorites.size.toString(), "yeu thich"),
+        HeaderStat(Icons.Rounded.BatteryFull, if (batteryPercent >= 0) "$batteryPercent%" else "-", "pin")
+    )
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            NavigationBar {
+                MainTab.entries.forEach { item ->
+                    NavigationBarItem(
+                        selected = tab == item,
+                        onClick = { tab = item },
+                        icon = { Icon(item.icon, contentDescription = item.label) },
+                        label = { Text(item.label) }
+                    )
                 }
             }
         }
+    ) { innerPadding ->
+        Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            if (tab == MainTab.APPS) {
+                GradientHeader(
+                    title = editionName,
+                    subtitle = "${Build.MANUFACTURER} ${Build.MODEL}",
+                    statusText = "Backend: ${ShellActionRunner.statusLabel()}",
+                    stats = headerStats,
+                    onRefresh = reload,
+                    onAbout = { tab = MainTab.ABOUT },
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)
+                )
+            } else {
+                Text(
+                    text = when (tab) {
+                        MainTab.DEBLOAT -> "Tinh gon he thong"
+                        MainTab.TOOLS -> "Cong cu ADB"
+                        MainTab.ABOUT -> "Thong tin phan mem"
+                        MainTab.APPS -> ""
+                    },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (tab) {
+                    MainTab.APPS -> AppsScreen(
+                        apps = apps,
+                        isLoading = isLoading,
+                        query = query,
+                        onQueryChange = { query = it },
+                        filter = filter,
+                        onFilterChange = { filter = it },
+                        sort = sort,
+                        onSortChange = { sort = it },
+                        favorites = favorites,
+                        onToggleFavorite = { app ->
+                            favorites = if (app.packageName in favorites) {
+                                favorites - app.packageName
+                            } else {
+                                favorites + app.packageName
+                            }
+                        },
+                        onSelect = { selectedApp = it },
+                        isTvMode = isTvMode
+                    )
+                    MainTab.DEBLOAT -> DebloatScreen(onResult = { notify(it) })
+                    MainTab.TOOLS -> ToolsScreen(onResult = { notify(it) })
+                    MainTab.ABOUT -> AboutScreen(
+                        currentTheme = currentTheme,
+                        onThemeChange = onThemeChange,
+                        onResult = { notify(it) }
+                    )
+                }
+            }
+        }
+    }
+
+    val app = selectedApp
+    if (app != null) {
+        AppDetailDialog(
+            app = app,
+            isFavorite = app.packageName in favorites,
+            onToggleFavorite = {
+                favorites = if (app.packageName in favorites) {
+                    favorites - app.packageName
+                } else {
+                    favorites + app.packageName
+                }
+            },
+            onDismiss = { selectedApp = null },
+            onCopyCommand = { command ->
+                clipboard.setText(AnnotatedString(command))
+                notify("Da sao chep: ${command.take(70)}")
+            },
+            onAction = { action ->
+                selectedApp = null
+                runAction(app, action)
+            }
+        )
     }
 }
