@@ -4,16 +4,33 @@ import android.content.pm.PackageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
+import java.lang.reflect.Method
 
 /**
  * Thuc thi lenh shell qua Shizuku (quyen shell/root khong can root that).
  * Neu Shizuku chua san sang, tra ve Result.failure voi huong dan tieng Viet
  * thay vi crash, va UI se goi y sao chep lenh de chay bang ADB.
+ *
+ * Luu y: tu Shizuku 13, `Shizuku.newProcess` khong con public. Ta goi qua
+ * reflection va bat moi loi de app khong bao gio crash vi thieu quyen.
  */
 object ShellActionRunner {
 
     const val NO_PERMISSION_HINT =
         "Chua co quyen Shizuku. Vao tab Cong cu de kich hoat Shizuku, hoac sao chep lenh va chay bang ADB."
+
+    private val newProcessMethod: Method? by lazy {
+        runCatching {
+            Shizuku::class.java
+                .getDeclaredMethod(
+                    "newProcess",
+                    Array<String>::class.java,
+                    Array<String>::class.java,
+                    String::class.java
+                )
+                .apply { isAccessible = true }
+        }.getOrNull()
+    }
 
     fun isShizukuReady(): Boolean = runCatching {
         Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
@@ -29,8 +46,7 @@ object ShellActionRunner {
     suspend fun execute(command: String): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             if (!isShizukuReady()) throw IllegalStateException(NO_PERMISSION_HINT)
-            @Suppress("DEPRECATION")
-            val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
+            val process = createProcess(command)
             val stdout = process.inputStream.bufferedReader().use { it.readText() }.trim()
             val stderr = process.errorStream.bufferedReader().use { it.readText() }.trim()
             val exitCode = process.waitFor()
@@ -54,5 +70,17 @@ object ShellActionRunner {
             )
         }
         return Result.success(output.toString().trim().ifBlank { "OK" })
+    }
+
+    private fun createProcess(command: String): Process {
+        val method = newProcessMethod
+            ?: throw IllegalStateException(
+                "Ban Shizuku nay khong ho tro chay lenh truc tiep. Hay cap nhat Shizuku, hoac sao chep lenh va chay bang ADB."
+            )
+        val process = runCatching {
+            method.invoke(null, arrayOf("sh", "-c", command), null, null)
+        }.getOrElse { throw IllegalStateException("Khong khoi chay duoc shell qua Shizuku: ${it.message}") }
+        return process as? Process
+            ?: throw IllegalStateException("Shizuku khong tra ve tien trinh shell hop le.")
     }
 }
