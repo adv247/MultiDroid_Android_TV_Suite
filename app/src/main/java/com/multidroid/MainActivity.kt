@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Warning
@@ -59,6 +60,7 @@ import com.multidroid.ui.screens.AppFilter
 import com.multidroid.ui.screens.AppSort
 import com.multidroid.ui.screens.AppsScreen
 import com.multidroid.ui.screens.DebloatScreen
+import com.multidroid.ui.screens.ProToolsScreen
 import com.multidroid.ui.screens.SystemScreen
 import com.multidroid.ui.screens.ToolsScreen
 import kotlinx.coroutines.launch
@@ -88,6 +90,7 @@ private enum class MainTab(val label: String, val icon: ImageVector) {
     DEBLOAT("Tinh giản", Icons.Rounded.Shield),
     SYSTEM("Hệ thống", Icons.Rounded.Memory),
     TOOLS("Công cụ", Icons.Rounded.Build),
+    PRO("Pro", Icons.Rounded.Security),
     ABOUT("Thông tin", Icons.Rounded.Info)
 }
 
@@ -178,7 +181,10 @@ private fun MultiDroidApp(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             NavigationBar {
-                MainTab.entries.forEach { item ->
+                val visibleTabs = MainTab.entries.filter {
+                    it != MainTab.PRO || BuildConfig.ENABLE_PRO_FEATURES
+                }
+                visibleTabs.forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,
                         onClick = { tab = item },
@@ -206,6 +212,7 @@ private fun MultiDroidApp(
                         MainTab.DEBLOAT -> "Tinh giản hệ thống"
                         MainTab.SYSTEM -> "Hệ thống & thiết bị"
                         MainTab.TOOLS -> "Công cụ ADB"
+                        MainTab.PRO -> "Công cụ Pro"
                         MainTab.ABOUT -> "Thông tin phần mềm"
                         MainTab.APPS -> ""
                     },
@@ -242,6 +249,7 @@ private fun MultiDroidApp(
                     MainTab.DEBLOAT -> DebloatScreen(onResult = { notify(it) })
                     MainTab.SYSTEM -> SystemScreen(onResult = { notify(it) })
                     MainTab.TOOLS -> ToolsScreen(onResult = { notify(it) })
+                    MainTab.PRO -> ProToolsScreen(apps = apps, onResult = { notify(it) })
                     MainTab.ABOUT -> AboutScreen(
                         currentTheme = currentTheme,
                         onThemeChange = onThemeChange,

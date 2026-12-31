@@ -12,8 +12,8 @@ android {
         applicationId = "com.multidroid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 260
-        versionName = "2.6.0"
+        versionCode = 270
+        versionName = "2.7.0"
         buildConfigField("String", "AUTHOR_TAG", "\"MultiDroid\"")
         buildConfigField("String", "AUTHOR_URL", "\"https://github.com/adv247/MultiDroid_Android_TV_Suite\"")
     }
@@ -27,6 +27,7 @@ android {
             buildConfigField("String", "EDITION_NAME", "\"MultiDroid Mobile\"")
             buildConfigField("boolean", "ENABLE_TV_LEANBACK", "false")
             buildConfigField("boolean", "ENABLE_PRO_MULTI_DEVICE", "false")
+            buildConfigField("boolean", "ENABLE_PRO_FEATURES", "false")
         }
         create("tv") {
             dimension = "edition"
@@ -35,6 +36,7 @@ android {
             buildConfigField("String", "EDITION_NAME", "\"MultiDroid TV\"")
             buildConfigField("boolean", "ENABLE_TV_LEANBACK", "true")
             buildConfigField("boolean", "ENABLE_PRO_MULTI_DEVICE", "false")
+            buildConfigField("boolean", "ENABLE_PRO_FEATURES", "false")
         }
         create("pro") {
             dimension = "edition"
@@ -43,6 +45,7 @@ android {
             buildConfigField("String", "EDITION_NAME", "\"MultiDroid Pro Unified\"")
             buildConfigField("boolean", "ENABLE_TV_LEANBACK", "true")
             buildConfigField("boolean", "ENABLE_PRO_MULTI_DEVICE", "true")
+            buildConfigField("boolean", "ENABLE_PRO_FEATURES", "true")
         }
     }
 
