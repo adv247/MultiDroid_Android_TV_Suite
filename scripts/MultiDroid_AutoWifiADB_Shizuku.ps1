@@ -26,7 +26,7 @@ foreach ($line in $devices) {
     & $AdbPath -s $serial shell settings put global adb_wifi_enabled 1
 
     # 2. Cap quyen WRITE_SECURE_SETTINGS cho ca 3 ban MultiDroid (neu da cai)
-    foreach ($pkg in @("com.nhantuthanh.multidroid.mobile", "com.nhantuthanh.multidroid.tv", "com.nhantuthanh.multidroid.pro")) {
+    foreach ($pkg in @("com.multidroid.mobile", "com.multidroid.tv", "com.multidroid.pro")) {
         & $AdbPath -s $serial shell pm grant $pkg android.permission.WRITE_SECURE_SETTINGS 2>$null
     }
 

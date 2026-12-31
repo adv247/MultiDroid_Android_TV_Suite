@@ -5,17 +5,17 @@ plugins {
 }
 
 android {
-    namespace = "com.nhantuthanh.multidroid"
+    namespace = "com.multidroid"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.nhantuthanh.multidroid"
+        applicationId = "com.multidroid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 240
-        versionName = "2.4.0"
-        buildConfigField("String", "AUTHOR_TAG", "\"@NhanTuThanh\"")
-        buildConfigField("String", "AUTHOR_URL", "\"https://t.me/NhanTuThanh\"")
+        versionCode = 250
+        versionName = "2.5.0"
+        buildConfigField("String", "AUTHOR_TAG", "\"MultiDroid\"")
+        buildConfigField("String", "AUTHOR_URL", "\"https://github.com/adv247/MultiDroid_Android_TV_Suite\"")
     }
 
     flavorDimensions += "edition"

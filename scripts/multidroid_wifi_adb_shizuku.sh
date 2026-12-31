@@ -6,7 +6,7 @@ settings put global adb_enabled 1
 settings put global adb_wifi_enabled 1
 setprop service.adb.tcp.port "$TCP_PORT"
 
-for PKG in com.nhantuthanh.multidroid.mobile com.nhantuthanh.multidroid.tv com.nhantuthanh.multidroid.pro; do
+for PKG in com.multidroid.mobile com.multidroid.tv com.multidroid.pro; do
   pm grant "$PKG" android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true
 done
 
