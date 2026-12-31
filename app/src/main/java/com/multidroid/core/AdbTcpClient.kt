@@ -55,6 +55,7 @@ object AdbTcpClient {
         host: String,
         port: Int,
         apk: File,
+        cleanupOtherUsers: Boolean = true,
         onLog: (String) -> Unit
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
@@ -81,23 +82,64 @@ object AdbTcpClient {
                 onLog("Đã đẩy tệp. Đang cài đặt ...")
 
                 val targetUser = shell(input, output, "am get-current-user").trim().toIntOrNull() ?: 0
-                onLog("Cài cho người dùng hiện tại của máy đích: $targetUser")
+                onLog("Máy đích đang ở người dùng $targetUser, chỉ cài cho người dùng này.")
                 var installOutput = shell(input, output, "pm install -r --user $targetUser $remotePath")
-                if (!installOutput.contains("Success", ignoreCase = true) &&
-                    (installOutput.contains("Unknown option", ignoreCase = true) ||
-                        installOutput.contains("--user", ignoreCase = true))
-                ) {
-                    onLog("Máy đích không nhận tham số --user, thử lại kiểu cài mặc định.")
-                    installOutput = shell(input, output, "pm install -r $remotePath")
+                if (!isInstallSuccess(installOutput)) {
+                    onLog("pm install chưa nhận tham số --user, thử lại bằng cmd package install.")
+                    installOutput = shell(
+                        input, output,
+                        "cmd package install -r --user $targetUser $remotePath"
+                    )
                 }
                 shell(input, output, "rm -f $remotePath")
-                if (!installOutput.contains("Success", ignoreCase = true)) {
+                if (!isInstallSuccess(installOutput)) {
                     throw IllegalStateException(
                         "Máy đích báo cài thất bại: " +
                             installOutput.ifBlank { "(không có phản hồi)" }
                     )
                 }
-                "Cài thành công trên $host:$port"
+
+                var cleaned = 0
+                val packageName = runCatching {
+                    context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)?.packageName
+                }.getOrNull()
+                if (packageName == null) {
+                    onLog("Không đọc được tên gói trong APK nên bỏ qua bước kiểm tra bản sao.")
+                } else {
+                    onLog("Kiểm tra gói $packageName trên từng người dùng của máy đích ...")
+                    val others = listUsers(input, output)
+                        .filter { it != targetUser }
+                        .filter { uid ->
+                            shell(input, output, "pm list packages --user $uid $packageName")
+                                .contains(packageName)
+                        }
+                    if (others.isEmpty()) {
+                        onLog("Đã kiểm tra: chỉ có ở người dùng $targetUser.")
+                    } else {
+                        onLog("Có bản sao ở người dùng: ${others.joinToString(", ")}")
+                        if (cleanupOtherUsers) {
+                            others.forEach { uid ->
+                                val removed = shell(
+                                    input, output,
+                                    "pm uninstall --user $uid $packageName"
+                                )
+                                if (removed.contains("Success", ignoreCase = true)) {
+                                    cleaned += 1
+                                    onLog("Đã gỡ khỏi người dùng $uid.")
+                                } else {
+                                    onLog(
+                                        "Không gỡ được ở người dùng $uid: " +
+                                            removed.ifBlank { "(không có phản hồi)" }
+                                    )
+                                }
+                            }
+                        } else {
+                            onLog("Đang tắt dọn bản sao nên giữ nguyên các bản ở người dùng khác.")
+                        }
+                    }
+                }
+                "Cài thành công trên $host:$port" +
+                    if (cleaned > 0) ", đã gỡ $cleaned bản sao" else ""
             }
         }
     }
@@ -269,6 +311,18 @@ object AdbTcpClient {
             .array()
 
     // ----------------------------- shell -----------------------------
+
+    private fun isInstallSuccess(output: String): Boolean =
+        output.contains("Success", ignoreCase = true)
+
+    /** Danh sach id nguoi dung tren may dich, doc tu pm list users. */
+    private fun listUsers(input: DataInputStream, output: OutputStream): List<Int> {
+        val text = shell(input, output, "pm list users")
+        return Regex("UserInfo\\{(\\d+):").findAll(text)
+            .mapNotNull { it.groupValues[1].toIntOrNull() }
+            .distinct()
+            .toList()
+    }
 
     private fun shell(input: DataInputStream, output: OutputStream, command: String): String {
         val localId = 2

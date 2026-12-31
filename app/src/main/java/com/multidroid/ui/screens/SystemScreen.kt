@@ -63,6 +63,7 @@ import com.multidroid.core.ProcessEntry
 import com.multidroid.core.ShellActionRunner
 import com.multidroid.core.SystemOps
 import com.multidroid.core.WifiApkServer
+import com.multidroid.ui.components.WifiShareDialog
 import com.multidroid.theme.MdColors
 import com.multidroid.ui.components.AdbTcpInstallDialog
 import com.multidroid.ui.components.ConsoleDialog
@@ -459,50 +460,14 @@ fun SystemScreen(onResult: (String) -> Unit) {
 
     val session = shareSession
     if (session != null) {
-        Dialog(onDismissRequest = {
-            WifiApkServer.stop()
-            shareSession = null
-        }) {
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Chia sẻ qua Wi-Fi",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Trên máy khác trong cùng mạng, mở địa chỉ sau rồi tải và cài:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = session.url,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MdColors.info
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                clipboard.setText(AnnotatedString(session.url))
-                                onResult("Đã sao chép địa chỉ chia sẻ")
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Sao chép") }
-                        OutlinedButton(
-                            onClick = {
-                                WifiApkServer.stop()
-                                shareSession = null
-                                onResult("Đã dừng chia sẻ")
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Dừng") }
-                    }
-                }
-            }
-        }
+        WifiShareDialog(
+            session = session,
+            onStop = {
+                WifiApkServer.stop()
+                shareSession = null
+                onResult("Đã dừng chia sẻ Wi-Fi")
+            },
+            onResult = onResult
+        )
     }
 }

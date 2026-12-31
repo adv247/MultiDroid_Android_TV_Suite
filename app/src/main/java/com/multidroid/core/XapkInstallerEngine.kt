@@ -39,13 +39,19 @@ object XapkInstallerEngine {
         return XapkExtractResult(apks, obbDir)
     }
 
-    fun buildInstallMultipleArgs(apks: List<File>, userId: Int? = null): List<String> = buildList {
+    /**
+     * Luon truyen --user tuong minh. Truoc day nguoi dung 0 bi bo qua tham so nay,
+     * khien pm install-multiple cai cho moi nguoi dung tren may, sinh ban sao o
+     * Dual Messenger (user 95) va Secure Folder (user 150).
+     */
+    fun buildInstallMultipleArgs(
+        apks: List<File>,
+        userId: Int = UserScope.currentUserId()
+    ): List<String> = buildList {
         add("install-multiple")
         add("-r")
-        if (userId != null && userId != 0) {
-            add("--user")
-            add(userId.toString())
-        }
+        add("--user")
+        add(userId.toString())
         apks.forEach { add(it.absolutePath) }
     }
 }

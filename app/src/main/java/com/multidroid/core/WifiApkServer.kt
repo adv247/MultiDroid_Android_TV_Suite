@@ -14,19 +14,33 @@ import java.util.Collections
 
 /**
  * Chia se file APK qua Wi-Fi: mo mot HTTP server nho tren may nay, may khac
- * trong cung mang mo dia chi hien thi de tai va cai dat. Khong can ADB, khong can cap quyen.
+ * trong cung mang mo dia chi (hoac quet ma QR) de tai va cai dat.
+ * Khong can ADB, khong can cap quyen.
  */
 object WifiApkServer {
 
     data class Session(val url: String, val fileName: String, val ip: String, val port: Int)
 
+    @Volatile
+    var downloadCount: Int = 0
+        private set
+
+    @Volatile
+    var lastClient: String? = null
+        private set
+
+    /** Nhan thong bao tung luot tai de hop thoai hien thi tien trinh. */
+    @Volatile
+    var listener: ((String) -> Unit)? = null
+
     private var serverSocket: ServerSocket? = null
     private var worker: Thread? = null
     private var servedFile: File? = null
+    private var sessionUrl: String? = null
 
     fun isRunning(): Boolean = serverSocket?.isClosed == false
 
-    fun currentUrl(): String? = null
+    fun currentUrl(): String? = sessionUrl
 
     suspend fun start(context: Context, uri: Uri, fileName: String): Result<Session> =
         withContext(Dispatchers.IO) {
@@ -48,6 +62,8 @@ object WifiApkServer {
                 val server = ServerSocket(0)
                 serverSocket = server
                 servedFile = target
+                downloadCount = 0
+                lastClient = null
 
                 worker = Thread {
                     while (!server.isClosed) {
@@ -60,12 +76,9 @@ object WifiApkServer {
                     start()
                 }
 
-                Session(
-                    url = "http://$ip:${server.localPort}/$safeName",
-                    fileName = safeName,
-                    ip = ip,
-                    port = server.localPort
-                )
+                val url = "http://$ip:${server.localPort}/$safeName"
+                sessionUrl = url
+                Session(url = url, fileName = safeName, ip = ip, port = server.localPort)
             }
         }
 
@@ -85,14 +98,32 @@ object WifiApkServer {
             append("Connection: close\r\n\r\n")
         }
         output.write(head.toByteArray())
-        file.inputStream().use { it.copyTo(output) }
+        var sent = 0L
+        file.inputStream().use { source ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = source.read(buffer)
+                if (read <= 0) break
+                output.write(buffer, 0, read)
+                sent += read
+            }
+        }
         output.flush()
+        if (sent >= file.length()) {
+            downloadCount += 1
+            val peer = runCatching { client.inetAddress.hostAddress }.getOrNull()
+            lastClient = peer
+            listener?.invoke(
+                "Đã gửi ${file.name} (${sent / 1024} KB) cho ${peer ?: "máy khác"}"
+            )
+        }
     }
 
     fun stop() {
         runCatching { serverSocket?.close() }
         serverSocket = null
         worker = null
+        sessionUrl = null
         runCatching { servedFile?.delete() }
         servedFile = null
     }

@@ -12,8 +12,8 @@ android {
         applicationId = "com.multidroid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 290
-        versionName = "2.9.0"
+        versionCode = 300
+        versionName = "3.0.0"
         buildConfigField("String", "AUTHOR_TAG", "\"MultiDroid\"")
         buildConfigField("String", "AUTHOR_URL", "\"https://github.com/adv247/MultiDroid_Android_TV_Suite\"")
     }
@@ -86,4 +86,7 @@ dependencies {
     // Coroutines & JSON Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.json:json:20240303")
+
+    // QR code cho chia se APK qua Wi-Fi
+    implementation("com.google.zxing:core:3.5.3")
 }

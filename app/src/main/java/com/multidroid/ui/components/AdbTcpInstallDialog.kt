@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.multidroid.core.AdbTcpClient
+import com.multidroid.core.LanScanner
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
@@ -54,6 +57,9 @@ fun AdbTcpInstallDialog(
     var apkName by remember { mutableStateOf("") }
     var log by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var cleanupCopies by remember { mutableStateOf(true) }
+    var scanning by remember { mutableStateOf(false) }
+    var devices by remember { mutableStateOf(listOf<String>()) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -64,6 +70,31 @@ fun AdbTcpInstallDialog(
 
     fun append(line: String) {
         scope.launch { log = (log + line + "\n").takeLast(4000) }
+    }
+
+    fun scanLan() {
+        scope.launch {
+            scanning = true
+            devices = emptyList()
+            append("Đang quét mạng Wi-Fi ở cổng 5555 ...")
+            val found = runCatching { LanScanner.scan(5555) }.getOrDefault(emptyList())
+            devices = found
+            when {
+                found.isEmpty() -> append(
+                    "Không thấy máy nào mở cổng 5555. Trên máy đích hãy chạy adb tcpip 5555 " +
+                        "rồi kiểm tra lại, hoặc nhập IP thủ công."
+                )
+                else -> {
+                    append("Thấy ${found.size} máy: ${found.joinToString(", ")}")
+                    if (found.size == 1) {
+                        host = found.first().substringBefore(':')
+                        port = found.first().substringAfter(':')
+                        append("Đã điền sẵn địa chỉ máy tìm thấy.")
+                    }
+                }
+            }
+            scanning = false
+        }
     }
 
     fun buildReport(): String = buildString {
@@ -105,6 +136,7 @@ fun AdbTcpInstallDialog(
                 host = host.trim(),
                 port = port.trim().toIntOrNull() ?: 5555,
                 apk = cached,
+                cleanupOtherUsers = cleanupCopies,
                 onLog = { append(it) }
             ).fold(
                 onSuccess = {
@@ -163,6 +195,22 @@ fun AdbTcpInstallDialog(
                     label = { Text("Cổng") }
                 )
                 OutlinedButton(
+                    onClick = { scanLan() },
+                    enabled = !busy && !scanning,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (scanning) "Đang quét mạng..." else "Tìm máy trong mạng Wi-Fi")
+                }
+                devices.forEach { device ->
+                    OutlinedButton(
+                        onClick = {
+                            host = device.substringBefore(':')
+                            port = device.substringAfter(':')
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Dùng $device") }
+                }
+                OutlinedButton(
                     onClick = { picker.launch(arrayOf("application/vnd.android.package-archive")) },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (apkName.isBlank()) "Chọn APK để cài" else apkName) }
@@ -179,6 +227,19 @@ fun AdbTcpInstallDialog(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Sao chép nhật ký chẩn đoán") }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = cleanupCopies,
+                        onCheckedChange = { cleanupCopies = it },
+                        enabled = !busy
+                    )
+                    Text(
+                        text = "Chỉ giữ bản ở người dùng chính, tự gỡ bản sao ở Dual Messenger " +
+                            "và Secure Folder",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
