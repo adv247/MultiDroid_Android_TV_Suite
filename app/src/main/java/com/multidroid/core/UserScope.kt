@@ -1,7 +1,6 @@
 package com.multidroid.core
 
 import android.os.Process
-import android.os.UserHandle
 
 /**
  * Xac dinh nguoi dung Android hien tai.
@@ -13,9 +12,9 @@ import android.os.UserHandle
  */
 object UserScope {
 
-    fun currentUserId(): Int = runCatching {
-        UserHandle.getUserId(Process.myUid())
-    }.getOrDefault(0)
+    private const val PER_USER_RANGE = 100000
+
+    fun currentUserId(): Int = Process.myUid() / PER_USER_RANGE
 
     fun label(): String = when (val id = currentUserId()) {
         0 -> "người dùng chính (0)"
